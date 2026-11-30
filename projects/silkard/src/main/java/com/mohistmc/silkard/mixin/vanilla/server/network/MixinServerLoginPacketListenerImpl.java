@@ -162,8 +162,9 @@ public class MixinServerLoginPacketListenerImpl implements ContextServerLoginPac
 
     @Redirect(method = "verifyLoginAndFinishConnectionSetup",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/server/players/PlayerList;canPlayerLogin(Ljava/net/SocketAddress;Lnet/minecraft/server/players/NameAndId;)Lnet/minecraft/network/chat/Component;"))
-    private Component silkard$canPlayerLogin(PlayerList playerlist, SocketAddress address, NameAndId nameAndId) {
-        ServerPlayer player = ((ContextPlayerList) playerlist).canPlayerLogin((ServerLoginPacketListenerImpl) (Object) this, new GameProfile(nameAndId.id(), nameAndId.name()));
+    private Component silkard$canPlayerLogin(PlayerList playerlist, SocketAddress address, NameAndId nameAndId, @Local(ordinal = 0) GameProfile profile) {
+        // CraftBukkit - pass the full profile (incl. textures) through, not a name/id-only copy
+        ServerPlayer player = ((ContextPlayerList) playerlist).canPlayerLogin((ServerLoginPacketListenerImpl) (Object) this, profile);
         if (player == null) {
             return this.silkard$kickMessage == null ? Component.empty() : this.silkard$kickMessage;
         }
