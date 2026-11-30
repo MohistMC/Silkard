@@ -18,6 +18,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import org.bukkit.craftbukkit.attribute.CraftAttributeMap;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityExhaustionEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
@@ -171,6 +172,15 @@ public interface ContextLivingEntity extends ContextEntity {
     }
 
     default boolean damageEntity0(final DamageSource damagesource, float f) { // void -> boolean, add final
+        throw new ContextStateException("Not implemented");
+    }
+
+    @Nullable
+    default EntityDamageEvent silkard$damageEvent() {
+        throw new ContextStateException("Not implemented");
+    }
+
+    default void silkard$applyDamageEvent(ServerLevel level, DamageSource source, float damage, EntityDamageEvent event) {
         throw new ContextStateException("Not implemented");
     }
 

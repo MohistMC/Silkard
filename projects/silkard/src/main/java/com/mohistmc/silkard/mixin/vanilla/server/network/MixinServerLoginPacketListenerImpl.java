@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mohistmc.silkard.injected.server.ContextMinecraftServer;
+import com.mohistmc.silkard.injected.network.ContextConnection;
 import com.mohistmc.silkard.injected.server.network.ContextServerCommonPacketListenerImpl;
 import com.mohistmc.silkard.injected.server.network.ContextServerLoginPacketListenerImpl;
 import com.mohistmc.silkard.injected.server.players.ContextPlayerList;
@@ -54,6 +55,9 @@ public class MixinServerLoginPacketListenerImpl implements ContextServerLoginPac
 
     @Unique
     private Component silkard$kickMessage;
+
+    @Unique
+    private static final java.util.regex.Pattern silkard$PROP_PATTERN = java.util.regex.Pattern.compile("\\w{0,16}");
 
     @Override
     public Connection silkard$connection() {
@@ -142,22 +146,41 @@ public class MixinServerLoginPacketListenerImpl implements ContextServerLoginPac
     @WrapOperation(method = "handleHello",
         at = @At(value = "INVOKE", ordinal = 1, target = "Lnet/minecraft/server/network/ServerLoginPacketListenerImpl;startClientVerification(Lcom/mojang/authlib/GameProfile;)V"))
     private void silkard$offlineLogin(ServerLoginPacketListenerImpl self, GameProfile gameprofile, Operation<Void> original) {
+        GameProfile profile = silkard$forwardedProfile(gameprofile);
         Thread thread = new Thread("User Authenticator") {
 
             @Override
             public void run() {
                 try {
-                    callPlayerPreLoginEvents(gameprofile);
+                    callPlayerPreLoginEvents(profile);
                     silkard$preLoginDone = true;
-                    original.call(self, gameprofile);
+                    original.call(self, profile);
                 } catch (Exception ex) {
                     disconnect("Failed to verify username!");
-                    MinecraftServer.LOGGER.warn("Exception verifying {}", gameprofile.name(), ex);
+                    MinecraftServer.LOGGER.warn("Exception verifying {}", profile.name(), ex);
                 }
             }
         };
 
         thread.start();
+    }
+
+    @Unique
+    private GameProfile silkard$forwardedProfile(GameProfile original) {
+        if (!org.spigotmc.SpigotConfig.bungee) {
+            return original;
+        }
+        ContextConnection context = (ContextConnection) this.connection;
+        UUID uuid = context.silkard$spoofedUUID() != null ? context.silkard$spoofedUUID() : original.id();
+        com.google.common.collect.LinkedListMultimap<String, com.mojang.authlib.properties.Property> properties = com.google.common.collect.LinkedListMultimap.create();
+        if (context.silkard$spoofedProfile() != null) {
+            for (com.mojang.authlib.properties.Property property : context.silkard$spoofedProfile()) {
+                if (silkard$PROP_PATTERN.matcher(property.name()).matches()) {
+                    properties.put(property.name(), property);
+                }
+            }
+        }
+        return new GameProfile(uuid, original.name(), new com.mojang.authlib.properties.PropertyMap(properties));
     }
 
     @Redirect(method = "verifyLoginAndFinishConnectionSetup",

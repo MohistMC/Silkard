@@ -5,6 +5,7 @@ import com.mohistmc.silkard.injected.world.entity.ContextMob;
 import com.mohistmc.silkard.injected.world.entity.ai.gossip.ContextGossipContainer;
 import com.mohistmc.silkard.injected.world.entity.npc.villager.ContextVillager;
 import com.mohistmc.silkard.injected.util.ContextSpawnUtil;
+import com.mohistmc.silkard.mixin.vanilla.world.entity.MixinAgeableMob;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -43,9 +44,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * @date 2026/6/8
  */
 @Mixin(Villager.class)
-public class MixinVillager implements ContextVillager {
+public abstract class MixinVillager extends MixinAgeableMob implements ContextVillager {
 
     @Shadow private GossipContainer gossips;
+    @Shadow protected abstract void customServerAiStep(ServerLevel level);
+
+    @Override
+    public void inactiveTick() {
+        Villager self = (Villager) (Object) this;
+        if (((com.mohistmc.silkard.injected.world.level.ContextLevel) self.level()).silkard$spigotConfig().tickInactiveVillagers && self.isEffectiveAi()) {
+            this.customServerAiStep((ServerLevel) self.level());
+        }
+        super.inactiveTick();
+    }
 
     // CB 自增字段，26.3 vanilla 无此成员；初值取 vanilla 原硬编码 24000L
     @Unique

@@ -1,5 +1,6 @@
 package com.mohistmc.silkard.mixin.vanilla.world.level.block;
 
+import com.mohistmc.silkard.injected.world.level.ContextLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -22,6 +23,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(BambooStalkBlock.class)
 public class MixinBambooStalkBlock {
+
+    @Redirect(method = "randomTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/RandomSource;nextInt(I)I"))
+    private int silkard$bambooGrowth(RandomSource random, int bound, BlockState state, ServerLevel level, BlockPos pos, RandomSource tickRandom) {
+        int modifier = ((ContextLevel) level).silkard$spigotConfig().bambooModifier;
+        return random.nextFloat() < modifier / (100.0F * bound) ? 0 : 1;
+    }
 
     @Unique
     private boolean silkard$shouldUpdateOthers;

@@ -2,6 +2,7 @@ package com.mohistmc.silkard.mixin.vanilla.world.entity.projectile;
 
 import com.mohistmc.silkard.injected.world.entity.ContextEntity;
 import com.mohistmc.silkard.injected.world.entity.projectile.ContextProjectile;
+import com.mohistmc.silkard.mixin.vanilla.world.entity.MixinEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.entity.projectile.ProjectileDeflection;
@@ -18,10 +19,22 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  * @date 2026/10/30
  */
 @Mixin(FireworkRocketEntity.class)
-public abstract class MixinFireworkRocketEntity {
+public abstract class MixinFireworkRocketEntity extends MixinEntity {
 
     @Shadow
     private void explode(ServerLevel level) {
+    }
+
+    @Override
+    public void inactiveTick() {
+        FireworkRocketEntity self = (FireworkRocketEntity) (Object) this;
+        self.life++;
+        if (self.life > self.lifetime && self.level() instanceof ServerLevel level) {
+            if (!CraftEventFactory.callFireworkExplodeEvent(self).isCancelled()) {
+                this.explode(level);
+            }
+        }
+        super.inactiveTick();
     }
 
     @Redirect(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/projectile/FireworkRocketEntity;hitTargetOrDeflectSelf(Lnet/minecraft/world/phys/HitResult;)Lnet/minecraft/world/entity/projectile/ProjectileDeflection;"))

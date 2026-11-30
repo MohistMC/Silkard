@@ -419,6 +419,18 @@ public final class CraftServer implements Server {
         return file != null ? file : new File("commands.yml");
     }
 
+    public File getSpigotConfigFile() {
+        File file = (File) console.silkard_options().valueOf("spigot-settings");
+        return file != null ? file : new File("spigot.yml");
+    }
+
+    public void reloadSpigotConfig() {
+        org.spigotmc.SpigotConfig.init(getSpigotConfigFile());
+        for (ServerLevel world : console.getAllLevels()) {
+            world.silkard$spigotConfig().init();
+        }
+    }
+
     private void overrideSpawnLimits() {
         for (SpawnCategory spawnCategory : SpawnCategory.values()) {
             if (CraftSpawnCategory.isValidForLimits(spawnCategory)) {
@@ -836,7 +848,7 @@ public final class CraftServer implements Server {
 
     @Override
     public long getConnectionThrottle() {
-        return this.configuration.getInt("settings.connection-throttle");
+        return org.spigotmc.SpigotConfig.bungee ? -1 : this.configuration.getInt("settings.connection-throttle");
     }
 
     @Override
@@ -931,15 +943,14 @@ public final class CraftServer implements Server {
     public boolean dispatchCommand(CommandSender sender, String commandLine) {
         Preconditions.checkArgument(sender != null, "sender cannot be null");
         Preconditions.checkArgument(commandLine != null, "commandLine cannot be null");
+        org.spigotmc.AsyncCatcher.catchOp("command dispatch"); // Spigot
 
         if (commandMap.dispatch(sender, commandLine)) {
             return true;
         }
 
-        if (sender instanceof Player) {
-            sender.sendMessage("Unknown command. Type \"/help\" for help.");
-        } else {
-            sender.sendMessage("Unknown command. Type \"help\" for help.");
+        if (!org.spigotmc.SpigotConfig.unknownCommandMessage.isEmpty()) {
+            sender.sendMessage(org.spigotmc.SpigotConfig.unknownCommandMessage);
         }
 
         return false;
@@ -947,6 +958,83 @@ public final class CraftServer implements Server {
 
     @Override
     public void reload() {
+        reloadCount++;
+        configuration = YamlConfiguration.loadConfiguration(getConfigFile());
+        commandsConfiguration = YamlConfiguration.loadConfiguration(getCommandsConfigFile());
+
+        File serverConfig = (File) console.silkard_options().valueOf("config");
+        console.settings = new DedicatedServerSettings((serverConfig != null ? serverConfig : new File("server.properties")).toPath());
+        DedicatedServerProperties config = console.settings.getProperties();
+
+        overrideSpawnLimits();
+        warningState = WarningState.value(configuration.getString("settings.deprecated-verbose"));
+        BukkitUtils.pluginTimeout = configuration.getInt("chunk-gc.period-in-ticks");
+        minimumAPI = ApiVersion.getOrCreateVersion(configuration.getString("settings.minimum-api"));
+        printSaveWarning = false;
+        console.silkard_autosavePeriod(configuration.getInt("ticks-per.autosave"));
+        loadIcon();
+        loadCompatibilities();
+        CraftMagicNumbers.INSTANCE.getCommodore().updateReroute(activeCompatibilities::contains);
+
+        try {
+            playerList.getIpBans().load();
+        } catch (IOException ex) {
+            logger.log(Level.WARNING, "Failed to load banned-ips.json, " + ex.getMessage());
+        }
+        try {
+            playerList.getBans().load();
+        } catch (IOException ex) {
+            logger.log(Level.WARNING, "Failed to load banned-players.json, " + ex.getMessage());
+        }
+
+        reloadSpigotConfig();
+        for (ServerLevel world : console.getAllLevels()) {
+            world.silkard$serverLevelDataCB().setDifficulty(config.difficulty.get());
+
+            for (SpawnCategory spawnCategory : SpawnCategory.values()) {
+                if (CraftSpawnCategory.isValidForLimits(spawnCategory)) {
+                    long ticksPerCategorySpawn = this.getTicksPerSpawns(spawnCategory);
+                    if (ticksPerCategorySpawn < 0) {
+                        world.silkard$ticksPerSpawnCategory().put(spawnCategory, CraftSpawnCategory.getDefaultTicksPerSpawn(spawnCategory));
+                    } else {
+                        world.silkard$ticksPerSpawnCategory().put(spawnCategory, ticksPerCategorySpawn);
+                    }
+                }
+            }
+        }
+
+        pluginManager.clearPlugins();
+        commandMap.clearCommands();
+        reloadData();
+        org.spigotmc.SpigotConfig.registerCommands();
+        overrideAllCommandBlockCommands = commandsConfiguration.getStringList("command-block-overrides").contains("*");
+        ignoreVanillaPermissions = commandsConfiguration.getBoolean("ignore-vanilla-permissions");
+
+        int pollCount = 0;
+        while (pollCount < 50 && getScheduler().getActiveWorkers().size() > 0) {
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+            pollCount++;
+        }
+
+        List<BukkitWorker> overdueWorkers = getScheduler().getActiveWorkers();
+        for (BukkitWorker worker : overdueWorkers) {
+            Plugin plugin = worker.getOwner();
+            getLogger().log(Level.SEVERE, String.format(
+                    "Nag author(s): '%s' of '%s' about the following: %s",
+                    plugin.getDescription().getAuthors(),
+                    plugin.getDescription().getFullName(),
+                    "This plugin is not properly shutting down its async tasks when it is being reloaded.  This may cause conflicts with the newly loaded version of the plugin"
+            ));
+        }
+        loadPlugins();
+        enablePlugins(PluginLoadOrder.STARTUP);
+        enablePlugins(PluginLoadOrder.POSTWORLD);
+        getPluginManager().callEvent(new ServerLoadEvent(ServerLoadEvent.LoadType.RELOAD));
     }
 
     @Override
@@ -1766,7 +1854,7 @@ public final class CraftServer implements Server {
         if (result == null) {
             NameAndId profile = null;
             // Only fetch an online UUID in online mode
-            if (getOnlineMode()) {
+            if (getOnlineMode() || org.spigotmc.SpigotConfig.bungee) {
                 // This is potentially blocking :(
                 profile = console.services().nameToIdCache().get(name).orElse(null);
             }
@@ -2101,7 +2189,7 @@ public final class CraftServer implements Server {
 
     @Override
     public boolean isPrimaryThread() {
-        return Thread.currentThread().equals(console.serverThread) || console.hasStopped(); // All bets are off if we have shut down (e.g. due to watchdog)
+        return Thread.currentThread().equals(console.serverThread) || console.hasStopped() || org.spigotmc.RestartCommand.restarting; // All bets are off if we have shut down (e.g. due to watchdog)
     }
 
     @Override
@@ -2531,4 +2619,37 @@ public final class CraftServer implements Server {
     public UnsafeValues getUnsafe() {
         return CraftMagicNumbers.INSTANCE;
     }
+
+    // Spigot start
+    private final Server.Spigot spigot = new Server.Spigot() {
+        @Override
+        public YamlConfiguration getConfig() {
+            return org.spigotmc.SpigotConfig.config;
+        }
+
+        @Override
+        public void restart() {
+            org.spigotmc.RestartCommand.restart();
+        }
+
+        @Override
+        public void broadcast(net.md_5.bungee.api.chat.BaseComponent component) {
+            for (org.bukkit.entity.Player player : getOnlinePlayers()) {
+                player.spigot().sendMessage(component);
+            }
+        }
+
+        @Override
+        public void broadcast(net.md_5.bungee.api.chat.BaseComponent... components) {
+            for (org.bukkit.entity.Player player : getOnlinePlayers()) {
+                player.spigot().sendMessage(components);
+            }
+        }
+    };
+
+    @Override
+    public Server.Spigot spigot() {
+        return spigot;
+    }
+    // Spigot end
 }

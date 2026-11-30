@@ -1,8 +1,11 @@
 package com.mohistmc.silkard.mixin.vanilla.world.entity.projectile.arrow;
 
+import com.mohistmc.silkard.mixin.vanilla.world.entity.MixinEntity;
+import com.mohistmc.silkard.injected.world.level.ContextLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import org.bukkit.craftbukkit.entity.CraftItem;
@@ -12,6 +15,8 @@ import org.bukkit.event.player.PlayerPickupArrowEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
@@ -19,13 +24,30 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  * @date 2026/10/31
  */
 @Mixin(AbstractArrow.class)
-public abstract class MixinAbstractArrow {
+public abstract class MixinAbstractArrow extends MixinEntity {
 
     @Shadow
     protected abstract boolean tryPickup(Player player);
 
     @Shadow
     protected abstract ItemStack getPickupItem();
+
+    @Override
+    public void inactiveTick() {
+        AbstractArrow self = (AbstractArrow) (Object) this;
+        if (self.isInGround()) {
+            self.life++;
+        }
+        super.inactiveTick();
+    }
+
+    // Spigot - configurable arrow and trident despawn rates
+    @ModifyConstant(method = "tickDespawn", constant = @Constant(intValue = 1200))
+    private int silkard$arrowDespawnRate(int original) {
+        AbstractArrow self = (AbstractArrow) (Object) this;
+        org.spigotmc.SpigotWorldConfig config = ((ContextLevel) self.level()).silkard$spigotConfig();
+        return self instanceof ThrownTrident ? config.tridentDespawnRate : config.arrowDespawnRate;
+    }
 
     // CraftBukkit - add Bukkit remove cause
     @Redirect(method = "tickDespawn", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;discard()V"))

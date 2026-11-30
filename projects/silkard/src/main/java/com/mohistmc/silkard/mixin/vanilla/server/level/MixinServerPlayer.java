@@ -2,6 +2,8 @@ package com.mohistmc.silkard.mixin.vanilla.server.level;
 
 import com.mohistmc.silkard.injected.server.level.ContextServerPlayer;
 import com.mohistmc.silkard.injected.world.entity.ContextLivingEntity;
+import com.mohistmc.silkard.injected.world.level.ContextLevel;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.world.level.portal.TeleportTransition;
 
 import com.mojang.authlib.GameProfile;
@@ -20,6 +22,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.craftbukkit.entity.CraftEntity;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.craftbukkit.util.CraftLocation;
+import org.bukkit.event.entity.EntityExhaustionEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerChangedMainHandEvent;
@@ -39,6 +42,7 @@ import org.bukkit.Location;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -117,6 +121,52 @@ public abstract class MixinServerPlayer extends Player implements ContextServerP
         }
         ((ServerPlayer) (Object) this).setRespawnPosition(respawnConfig, showMessage);
     }
+
+    // Spigot start - configurable hunger
+    private org.spigotmc.SpigotWorldConfig silkard$hungerConfig() {
+        return ((ContextLevel) this.level()).silkard$spigotConfig();
+    }
+
+    @Redirect(method = "checkMovementStatistics", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;causeFoodExhaustion(F)V", ordinal = 0))
+    private void silkard$swimExhaustion(ServerPlayer player, float amount, @Local(name = "distance") int distance) {
+        player.causeFoodExhaustion(this.silkard$hungerConfig().swimMultiplier * distance * 0.01F, EntityExhaustionEvent.ExhaustionReason.SWIM);
+    }
+
+    @Redirect(method = "checkMovementStatistics", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;causeFoodExhaustion(F)V", ordinal = 1))
+    private void silkard$underwaterExhaustion(ServerPlayer player, float amount, @Local(name = "distance") int distance) {
+        player.causeFoodExhaustion(this.silkard$hungerConfig().swimMultiplier * distance * 0.01F, EntityExhaustionEvent.ExhaustionReason.WALK_UNDERWATER);
+    }
+
+    @Redirect(method = "checkMovementStatistics", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;causeFoodExhaustion(F)V", ordinal = 2))
+    private void silkard$walkOnWaterExhaustion(ServerPlayer player, float amount, @Local(name = "horizontalDistance") int distance) {
+        player.causeFoodExhaustion(this.silkard$hungerConfig().swimMultiplier * distance * 0.01F, EntityExhaustionEvent.ExhaustionReason.WALK_ON_WATER);
+    }
+
+    @Redirect(method = "checkMovementStatistics", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;causeFoodExhaustion(F)V", ordinal = 3))
+    private void silkard$sprintExhaustion(ServerPlayer player, float amount, @Local(name = "horizontalDistance") int distance) {
+        player.causeFoodExhaustion(this.silkard$hungerConfig().sprintMultiplier * distance * 0.01F, EntityExhaustionEvent.ExhaustionReason.SPRINT);
+    }
+
+    @Redirect(method = "checkMovementStatistics", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;causeFoodExhaustion(F)V", ordinal = 4))
+    private void silkard$crouchExhaustion(ServerPlayer player, float amount, @Local(name = "horizontalDistance") int distance) {
+        player.causeFoodExhaustion(this.silkard$hungerConfig().otherMultiplier * distance * 0.01F, EntityExhaustionEvent.ExhaustionReason.CROUCH);
+    }
+
+    @Redirect(method = "checkMovementStatistics", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;causeFoodExhaustion(F)V", ordinal = 5))
+    private void silkard$walkExhaustion(ServerPlayer player, float amount, @Local(name = "horizontalDistance") int distance) {
+        player.causeFoodExhaustion(this.silkard$hungerConfig().otherMultiplier * distance * 0.01F, EntityExhaustionEvent.ExhaustionReason.WALK);
+    }
+
+    @Redirect(method = "jumpFromGround", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;causeFoodExhaustion(F)V", ordinal = 0))
+    private void silkard$jumpSprintExhaustion(ServerPlayer player, float amount) {
+        player.causeFoodExhaustion(this.silkard$hungerConfig().jumpSprintExhaustion, EntityExhaustionEvent.ExhaustionReason.JUMP_SPRINT);
+    }
+
+    @Redirect(method = "jumpFromGround", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;causeFoodExhaustion(F)V", ordinal = 1))
+    private void silkard$jumpWalkExhaustion(ServerPlayer player, float amount) {
+        player.causeFoodExhaustion(this.silkard$hungerConfig().jumpWalkExhaustion, EntityExhaustionEvent.ExhaustionReason.JUMP);
+    }
+    // Spigot end
 
     @Override
     public int nextContainerCounterInt() {

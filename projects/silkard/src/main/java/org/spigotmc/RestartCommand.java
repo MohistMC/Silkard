@@ -51,6 +51,7 @@ public class RestartCommand extends Command
         }
 
         RestartCommand.restarting = true;
+        AsyncCatcher.enabled = false; // Spigot
         try
         {
             String[] split = restartScript.split( " " );

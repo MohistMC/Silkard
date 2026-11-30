@@ -33,6 +33,12 @@ public class MixinServerHandshakePacketListenerImpl {
     @Unique
     private static int silkard$throttleCounter = 0;
 
+    @Unique
+    private static final com.google.gson.Gson silkard$GSON = new com.google.gson.Gson();
+
+    @Unique
+    private static final java.util.regex.Pattern silkard$HOST_PATTERN = java.util.regex.Pattern.compile("[0-9a-f\\.:]{0,45}");
+
     @Shadow
     @Final
     private Connection connection;
@@ -77,4 +83,34 @@ public class MixinServerHandshakePacketListenerImpl {
         }
     }
     // CraftBukkit end
+
+    // Spigot start - BungeeCord IP forwarding
+    @Inject(method = "beginLogin", cancellable = true, at = @At(value = "INVOKE", shift = At.Shift.AFTER, target = "Lnet/minecraft/network/Connection;setupInboundProtocol(Lnet/minecraft/network/ProtocolInfo;Lnet/minecraft/network/PacketListener;)V"))
+    private void silkard$proxySupport(ClientIntentionPacket packet, boolean transfer, CallbackInfo ci) {
+        String[] split = packet.hostName().split("\00");
+        ContextConnection context = (ContextConnection) this.connection;
+        if (org.spigotmc.SpigotConfig.bungee) {
+            if ((split.length == 3 || split.length == 4) && silkard$HOST_PATTERN.matcher(split[1]).matches()) {
+                int port = ((InetSocketAddress) this.connection.getRemoteAddress()).getPort();
+                context.silkard$setHostName(split[0]);
+                this.connection.address = new InetSocketAddress(split[1], port);
+                context.silkard$setSpoofedUUID(com.mojang.util.UndashedUuid.fromStringLenient(split[2]));
+            } else {
+                Component message = Component.literal("If you wish to use IP forwarding, please enable it in your BungeeCord config as well!");
+                this.connection.send(new ClientboundLoginDisconnectPacket(message));
+                this.connection.disconnect(message);
+                ci.cancel();
+                return;
+            }
+            if (split.length == 4) {
+                context.silkard$setSpoofedProfile(silkard$GSON.fromJson(split[3], com.mojang.authlib.properties.Property[].class));
+            }
+        } else if ((split.length == 3 || split.length == 4) && silkard$HOST_PATTERN.matcher(split[1]).matches()) {
+            Component message = Component.literal("Unknown data in login hostname, did you forget to enable BungeeCord in spigot.yml?");
+            this.connection.send(new ClientboundLoginDisconnectPacket(message));
+            this.connection.disconnect(message);
+            ci.cancel();
+        }
+    }
+    // Spigot end
 }

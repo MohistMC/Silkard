@@ -17,6 +17,10 @@ import org.bukkit.entity.SpawnCategory;
 
 public interface ContextLevel {
 
+    default org.spigotmc.SpigotWorldConfig silkard$spigotConfig() {
+        throw new ContextStateException("Not implemented");
+    }
+
     default boolean silkard$preventPoiUpdated() {
         throw new ContextStateException("Not implemented");
     }

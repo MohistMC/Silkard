@@ -28,7 +28,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  * @date 2026/10/31
  */
 @Mixin(AreaEffectCloud.class)
-public abstract class MixinAreaEffectCloud {
+public abstract class MixinAreaEffectCloud extends MixinEntity {
 
     @Shadow @Final private Map<Entity, Integer> victims;
     @Shadow private float potionDurationScale;
@@ -94,4 +94,13 @@ public abstract class MixinAreaEffectCloud {
         ((ContextEntity) (Object) this).discard(EntityRemoveEvent.Cause.DESPAWN);
     }
     // CraftBukkit end
+
+    @Override
+    public void inactiveTick() {
+        super.inactiveTick();
+        AreaEffectCloud self = (AreaEffectCloud) (Object) this;
+        if (self.tickCount >= self.waitTime + self.getDuration()) {
+            ((ContextEntity) self).discard(EntityRemoveEvent.Cause.DESPAWN);
+        }
+    }
 }

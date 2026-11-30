@@ -21,6 +21,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -29,6 +30,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(SaplingBlock.class)
 public abstract class MixinSaplingBlock {
+
+    @Redirect(method = "randomTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/RandomSource;nextInt(I)I"))
+    private int silkard$saplingRate(RandomSource random, int bound, BlockState state, ServerLevel level, BlockPos pos, RandomSource tickRandom) {
+        int modifier = ((ContextLevel) level).silkard$spigotConfig().saplingModifier;
+        return random.nextFloat() < modifier / (100.0F * bound) ? 0 : 1;
+    }
 
     // @formatter:off
     @Shadow @Final protected TreeGrower treeGrower;

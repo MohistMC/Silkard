@@ -6,14 +6,18 @@ import com.mohistmc.silkard.injected.world.ContextContainer;
 import com.mohistmc.silkard.injected.world.level.ContextLevel;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.CompoundContainer;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.entity.Hopper;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -30,6 +34,7 @@ import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.inventory.InventoryPickupItemEvent;
 import org.bukkit.inventory.Inventory;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -41,11 +46,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * @author Mgazul
  * @date 2026/11/1
  */
-@Mixin(HopperBlockEntity.class)
+@Mixin(value = HopperBlockEntity.class, priority = 199)
 public abstract class MixinHopperBlockEntity extends RandomizableContainerBlockEntity {
 
     // @formatter:off
     @Shadow private NonNullList<ItemStack> items;
+    @Shadow private static Container getAttachedContainer(Level level, BlockPos pos, HopperBlockEntity self) { throw new AssertionError(); }
+    @Shadow private static boolean isFullContainer(Container container, Direction direction) { throw new AssertionError(); }
+    @Shadow private static boolean canTakeItemFromContainer(Container into, Container from, ItemStack stack, int slot, Direction direction) { throw new AssertionError(); }
+    @Shadow private void setCooldown(int time) { throw new AssertionError(); }
     @Unique public List<HumanEntity> transaction = new ArrayList<>();
     @Unique private int maxStack = ContextContainer.MAX_STACK;
     // @formatter:on
@@ -81,46 +90,156 @@ public abstract class MixinHopperBlockEntity extends RandomizableContainerBlockE
     }
     // CraftBukkit end
 
-    // CraftBukkit - InventoryMoveItemEvent when pushing items out
-    @WrapOperation(method = "ejectItems", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/entity/HopperBlockEntity;addItem(Lnet/minecraft/world/Container;Lnet/minecraft/world/Container;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/Direction;)Lnet/minecraft/world/item/ItemStack;"))
-    private static ItemStack silkard$push(Container self, Container container, ItemStack stack, Direction direction, Operation<ItemStack> original) {
-        Inventory destination;
-        if (container instanceof CompoundContainer compound) {
-            destination = new CraftInventoryDoubleChest(compound);
-        } else if (((ContextContainer) container).getOwner() != null) {
-            destination = ((ContextContainer) container).getOwner().getInventory();
-        } else {
-            destination = new CraftInventory(container);
+    // Spigot - configurable hopper checks
+    @WrapOperation(method = "pushItemsTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/entity/HopperBlockEntity;tryMoveItems(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/HopperBlockEntity;Ljava/util/function/BooleanSupplier;)Z"))
+    private static boolean silkard$hopperCheck(Level level, BlockPos pos, BlockState state, HopperBlockEntity entity, BooleanSupplier action, Operation<Boolean> original) {
+        boolean result = original.call(level, pos, state, entity, action);
+        int hopperCheck = ((ContextLevel) level).silkard$spigotConfig().hopperCheck;
+        if (!result && hopperCheck > 1) {
+            ((MixinHopperBlockEntity) (Object) entity).setCooldown(hopperCheck);
         }
-
-        Inventory source = ((ContextContainer) self).getOwner() != null ? ((ContextContainer) self).getOwner().getInventory() : new CraftInventory(self);
-        InventoryMoveItemEvent event = new InventoryMoveItemEvent(source, CraftItemStack.asCraftMirror(stack), destination, true);
-        ((ContextLevel) ((HopperBlockEntity) self).getLevel()).getCraftServer().getPluginManager().callEvent(event);
-        if (event.isCancelled()) {
-            return stack;
-        }
-        return original.call(self, container, CraftItemStack.asNMSCopy(event.getItem()), direction);
+        return result;
     }
 
-    // CraftBukkit - InventoryMoveItemEvent when pulling items in
-    @WrapOperation(method = "tryTakeInItemFromSlot", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/entity/HopperBlockEntity;addItem(Lnet/minecraft/world/Container;Lnet/minecraft/world/Container;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/Direction;)Lnet/minecraft/world/item/ItemStack;"))
-    private static ItemStack silkard$pull(Container container, Container hopper, ItemStack stack, Direction direction, Operation<ItemStack> original) {
-        Inventory source;
-        if (container instanceof CompoundContainer compound) {
-            source = new CraftInventoryDoubleChest(compound);
-        } else if (((ContextContainer) container).getOwner() != null) {
-            source = ((ContextContainer) container).getOwner().getInventory();
-        } else {
-            source = new CraftInventory(container);
+    // Spigot - configurable transfer cooldown
+    @WrapOperation(method = "tryMoveItems", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/entity/HopperBlockEntity;setCooldown(I)V"))
+    private static void silkard$hopperTransfer(HopperBlockEntity entity, int cooldown, Operation<Void> original, @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) Level level) {
+        original.call(entity, ((ContextLevel) level).silkard$spigotConfig().hopperTransfer);
+    }
+
+    // Spigot - configurable cooldown for receiving hoppers
+    @WrapOperation(method = "tryMoveInItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/entity/HopperBlockEntity;setCooldown(I)V"))
+    private static void silkard$receivingHopperTransfer(HopperBlockEntity entity, int cooldown, Operation<Void> original) {
+        int hopperTransfer = ((ContextLevel) entity.getLevel()).silkard$spigotConfig().hopperTransfer;
+        original.call(entity, hopperTransfer - (HopperBlockEntity.MOVE_ITEM_SPEED - cooldown));
+    }
+
+    /**
+     * @author Mgazul
+     * @reason Spigot hopper amount and transfer cooldown
+     */
+    @Overwrite
+    private static boolean ejectItems(Level level, BlockPos pos, HopperBlockEntity self) {
+        Container container = getAttachedContainer(level, pos, self);
+        if (container == null) {
+            return false;
         }
 
-        Inventory destination = ((ContextContainer) hopper).getOwner() != null ? ((ContextContainer) hopper).getOwner().getInventory() : new CraftInventory(hopper);
-        InventoryMoveItemEvent event = new InventoryMoveItemEvent(source, CraftItemStack.asCraftMirror(stack), destination, false);
-        Bukkit.getServer().getPluginManager().callEvent(event);
-        if (event.isCancelled()) {
-            return stack;
+        Direction direction = self.getBlockState().getValue(HopperBlock.FACING).getOpposite();
+        if (isFullContainer(container, direction)) {
+            return false;
         }
-        return original.call(container, hopper, CraftItemStack.asNMSCopy(event.getItem()), direction);
+
+        int hopperAmount = ((ContextLevel) level).silkard$spigotConfig().hopperAmount;
+        for (int slot = 0; slot < self.getContainerSize(); slot++) {
+            ItemStack itemStack = self.getItem(slot);
+            if (!itemStack.isEmpty()) {
+                int originalCount = itemStack.getCount();
+                ItemStack original = itemStack.copy();
+                CraftItemStack movedItem = CraftItemStack.asCraftMirror(self.removeItem(slot, hopperAmount));
+
+                Inventory destination;
+                if (container instanceof CompoundContainer compound) {
+                    destination = new CraftInventoryDoubleChest(compound);
+                } else if (((ContextContainer) container).getOwner() != null) {
+                    destination = ((ContextContainer) container).getOwner().getInventory();
+                } else {
+                    destination = new CraftInventory(container);
+                }
+
+                Inventory source = ((ContextContainer) self).getOwner() != null ? ((ContextContainer) self).getOwner().getInventory() : new CraftInventory(self);
+                InventoryMoveItemEvent event = new InventoryMoveItemEvent(source, movedItem, destination, true);
+                ((ContextLevel) level).getCraftServer().getPluginManager().callEvent(event);
+                if (event.isCancelled()) {
+                    self.setItem(slot, original);
+                    ((MixinHopperBlockEntity) (Object) self).setCooldown(((ContextLevel) level).silkard$spigotConfig().hopperTransfer);
+                    return false;
+                }
+
+                int movedCount = event.getItem().getAmount();
+                ItemStack result = HopperBlockEntity.addItem(self, container, CraftItemStack.asNMSCopy(event.getItem()), direction);
+                if (result.isEmpty()) {
+                    container.setChanged();
+                    return true;
+                }
+
+                itemStack.setCount(originalCount);
+                itemStack.shrink(movedCount - result.getCount());
+                if (originalCount <= hopperAmount) {
+                    self.setItem(slot, itemStack);
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @author Mgazul
+     * @reason Spigot hopper amount and transfer cooldown
+     */
+    @Overwrite
+    private static boolean tryTakeInItemFromSlot(Hopper hopper, Container container, int slot, Direction direction) {
+        ItemStack itemStack = container.getItem(slot);
+        if (!itemStack.isEmpty() && canTakeItemFromContainer(hopper, container, itemStack, slot, direction)) {
+            Level level = hopper instanceof HopperBlockEntity blockEntity ? blockEntity.getLevel() : ((Entity) hopper).level();
+            int hopperAmount = ((ContextLevel) level).silkard$spigotConfig().hopperAmount;
+            int originalCount = itemStack.getCount();
+            ItemStack original = itemStack.copy();
+            CraftItemStack movedItem = CraftItemStack.asCraftMirror(container.removeItem(slot, hopperAmount));
+
+            Inventory source;
+            if (container instanceof CompoundContainer compound) {
+                source = new CraftInventoryDoubleChest(compound);
+            } else if (((ContextContainer) container).getOwner() != null) {
+                source = ((ContextContainer) container).getOwner().getInventory();
+            } else {
+                source = new CraftInventory(container);
+            }
+
+            Inventory destination = ((ContextContainer) hopper).getOwner() != null ? ((ContextContainer) hopper).getOwner().getInventory() : new CraftInventory(hopper);
+            InventoryMoveItemEvent event = new InventoryMoveItemEvent(source, movedItem, destination, false);
+            Bukkit.getServer().getPluginManager().callEvent(event);
+            if (event.isCancelled()) {
+                container.setItem(slot, original);
+                if (hopper instanceof HopperBlockEntity blockEntity) {
+                    ((MixinHopperBlockEntity) (Object) blockEntity).setCooldown(((ContextLevel) level).silkard$spigotConfig().hopperTransfer);
+                }
+                return false;
+            }
+
+            int movedCount = event.getItem().getAmount();
+            ItemStack result = HopperBlockEntity.addItem(container, hopper, CraftItemStack.asNMSCopy(event.getItem()), null);
+            if (result.isEmpty()) {
+                container.setChanged();
+                return true;
+            }
+
+            itemStack.setCount(originalCount);
+            itemStack.shrink(movedCount - result.getCount());
+            if (originalCount <= hopperAmount) {
+                container.setItem(slot, itemStack);
+            }
+        }
+
+        return false;
+    }
+
+    // Spigot - respect the destination container stack limit
+    @WrapOperation(method = "tryMoveInItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/Container;setItem(ILnet/minecraft/world/item/ItemStack;)V"))
+    private static void silkard$limitContainerStack(Container container, int slot, ItemStack itemStack, Operation<Void> original) {
+        if (!itemStack.isEmpty() && itemStack.getCount() > container.getMaxStackSize()) {
+            itemStack = itemStack.split(container.getMaxStackSize());
+        }
+        original.call(container, slot, itemStack);
+    }
+
+    // Spigot - prevent hoppers from loading chunks
+    @Inject(method = "getBlockContainer", at = @At("HEAD"), cancellable = true)
+    private static void silkard$hopperChunkCheck(Level level, BlockPos pos, BlockState state, CallbackInfoReturnable<Container> cir) {
+        if (!((ContextLevel) level).silkard$spigotConfig().hopperCanLoadChunks && !level.hasChunkAt(pos)) {
+            cir.setReturnValue(null);
+        }
     }
 
     // CraftBukkit - InventoryPickupItemEvent

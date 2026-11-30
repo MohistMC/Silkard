@@ -1,5 +1,6 @@
 package com.mohistmc.silkard.mixin.vanilla.world.level.block;
 
+import com.mohistmc.silkard.injected.world.level.ContextLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -30,7 +31,7 @@ public abstract class MixinVineBlock extends net.minecraft.world.level.block.Blo
     @Overwrite
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPREAD_VINES)) {
-            if (random.nextInt(4) == 0) {
+            if (random.nextFloat() < ((ContextLevel) level).silkard$spigotConfig().vineModifier / 400.0F) {
                 Direction testDirection = Direction.getRandom(random);
                 BlockPos abovePos = pos.above();
                 if (testDirection.getAxis().isHorizontal() && !state.getValue(VineBlock.getPropertyForFace(testDirection))) {

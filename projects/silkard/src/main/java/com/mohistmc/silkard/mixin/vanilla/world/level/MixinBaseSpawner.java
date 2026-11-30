@@ -1,12 +1,14 @@
 package com.mohistmc.silkard.mixin.vanilla.world.level;
 
 import com.llamalad7.mixinextras.sugar.Local;
+import com.mohistmc.silkard.injected.world.level.ContextLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.BaseSpawner;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.SpawnData;
@@ -37,6 +39,9 @@ public class MixinBaseSpawner {
 
     @Redirect(method = "serverTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;tryAddFreshEntityWithPassengers(Lnet/minecraft/world/entity/Entity;)Z"))
     private boolean silkard$spawnerSpawn(ServerLevel level, Entity entity, @Local(argsOnly = true) BlockPos pos) {
+        if (entity instanceof Mob mob && ((ContextLevel) level).silkard$spigotConfig().nerfSpawnerMobs) {
+            ((com.mohistmc.silkard.injected.world.entity.ContextMob) mob).silkard_aware(false);
+        }
         if (CraftEventFactory.callSpawnerSpawnEvent(entity, pos).isCancelled()) {
             entity.discard();
             return true;

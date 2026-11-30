@@ -56,4 +56,8 @@ public interface ContextServerCommonPacketListenerImpl {
     default void silkard$setPlayer(ServerPlayer player) {
         throw new ContextStateException("Not implemented");
     }
+
+    default java.net.SocketAddress getRawAddress() {
+        throw new ContextStateException("Not implemented");
+    }
 }

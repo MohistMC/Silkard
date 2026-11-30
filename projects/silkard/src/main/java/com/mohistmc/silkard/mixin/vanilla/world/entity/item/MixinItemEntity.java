@@ -4,6 +4,7 @@ import com.mohistmc.silkard.injected.server.ContextMinecraftServer;
 import com.mohistmc.silkard.injected.world.entity.ContextEntity;
 import com.mohistmc.silkard.injected.world.entity.player.ContextInventory;
 import com.mohistmc.silkard.injected.world.level.ContextLevel;
+import com.mohistmc.silkard.mixin.vanilla.world.entity.MixinEntity;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -12,14 +13,18 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityRemoveEvent;
 import org.bukkit.event.player.PlayerPickupItemEvent;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -29,7 +34,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * @date 2026/10/31
  */
 @Mixin(ItemEntity.class)
-public abstract class MixinItemEntity {
+public abstract class MixinItemEntity extends MixinEntity {
+
+    @Shadow
+    private static void merge(ItemEntity toItem, ItemStack toStack, ItemEntity fromItem, ItemStack fromStack) {
+        throw new AssertionError();
+    }
 
     @Unique
     private int silkard$lastTick;
@@ -96,6 +106,29 @@ public abstract class MixinItemEntity {
         ((ContextEntity) (Object) this).discard(EntityRemoveEvent.Cause.PICKUP);
     }
     // CraftBukkit end
+
+    // Spigot start
+    @ModifyConstant(method = "tick", constant = @Constant(intValue = 6000))
+    private int silkard$itemDespawnRate(int original) {
+        return ((ContextLevel) ((Entity) (Object) this).level()).silkard$spigotConfig().itemDespawnRate;
+    }
+
+    @ModifyConstant(method = "makeFakeItem", constant = @Constant(intValue = 5999))
+    private int silkard$fakeItemDespawnRate(int original) {
+        return ((ContextLevel) ((Entity) (Object) this).level()).silkard$spigotConfig().itemDespawnRate - 1;
+    }
+
+    @Redirect(method = "mergeWithNeighbours", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/AABB;inflate(DDD)Lnet/minecraft/world/phys/AABB;"))
+    private AABB silkard$itemMergeRadius(AABB box, double x, double y, double z) {
+        double radius = ((ContextLevel) ((Entity) (Object) this).level()).silkard$spigotConfig().itemMerge;
+        return box.inflate(radius, radius - 0.5D, radius);
+    }
+
+    @Redirect(method = "tryToMerge", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/item/ItemEntity;merge(Lnet/minecraft/world/entity/item/ItemEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/item/ItemEntity;Lnet/minecraft/world/item/ItemStack;)V", ordinal = 1))
+    private void silkard$mergeIntoSelf(ItemEntity toItem, ItemStack toStack, ItemEntity fromItem, ItemStack fromStack) {
+        merge(fromItem, fromStack, toItem, toStack);
+    }
+    // Spigot end
 
     // CraftBukkit start - fire ItemMergeEvent
     @Inject(method = "merge(Lnet/minecraft/world/entity/item/ItemEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/item/ItemEntity;Lnet/minecraft/world/item/ItemStack;)V", at = @At("HEAD"), cancellable = true)
@@ -170,6 +203,31 @@ public abstract class MixinItemEntity {
         }
     }
     // CraftBukkit end
+
+    @Override
+    public void inactiveTick() {
+        super.inactiveTick();
+        ItemEntity self = (ItemEntity) (Object) this;
+        int currentTick = this.silkard$currentTick();
+        if (this.silkard$lastTick == 0) {
+            this.silkard$lastTick = currentTick - 1;
+        }
+        int elapsedTicks = currentTick - this.silkard$lastTick;
+        if (self.pickupDelay != 32767) {
+            self.pickupDelay -= elapsedTicks;
+        }
+        if (self.age != -32768) {
+            self.age += elapsedTicks;
+        }
+        this.silkard$lastTick = currentTick;
+        if (!self.level().isClientSide() && self.age >= ((ContextLevel) self.level()).silkard$spigotConfig().itemDespawnRate) {
+            if (CraftEventFactory.callItemDespawnEvent(self).isCancelled()) {
+                self.age = 0;
+                return;
+            }
+            ((ContextEntity) self).discard(EntityRemoveEvent.Cause.DESPAWN);
+        }
+    }
 
     private int silkard$currentTick() {
         Level level = ((Entity) (Object) this).level();

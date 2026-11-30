@@ -139,6 +139,11 @@ public abstract class MixinServerCommonPacketListenerImpl implements ContextServ
         return player != null && !((ContextServerPlayer) player).silkard$joining() && !this.connection.isConnected();
     }
 
+    @Override
+    public java.net.SocketAddress getRawAddress() {
+        return ((com.mohistmc.silkard.injected.network.ContextConnection) this.connection).getRawAddress();
+    }
+
     @Inject(method = "handleKeepAlive", at = @At("HEAD"))
     private void silkard$ensureKeepAliveThread(ServerboundKeepAlivePacket packet, CallbackInfo ci) {
         if (player != null) {

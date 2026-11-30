@@ -1,6 +1,7 @@
 package com.mohistmc.silkard.mixin.vanilla.world.entity.player;
 
 import com.mohistmc.silkard.injected.world.entity.player.ContextPlayer;
+import com.mohistmc.silkard.injected.world.level.ContextLevel;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,6 +28,7 @@ import org.bukkit.craftbukkit.entity.CraftHumanEntity;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.craftbukkit.util.CraftVector;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityExhaustionEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.player.PlayerVelocityEvent;
@@ -134,7 +136,25 @@ public abstract class MixinPlayer extends Avatar implements ContextPlayer {
 
     @Redirect(method = "attack(Lnet/minecraft/world/entity/Entity;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;causeFoodExhaustion(F)V"))
     private void silkard$attackFoodExhaustion(Player player, float amount) {
-        player.causeFoodExhaustion(amount, EntityExhaustionEvent.ExhaustionReason.ATTACK);
+        player.causeFoodExhaustion(((ContextLevel) player.level()).silkard$spigotConfig().combatExhaustion, EntityExhaustionEvent.ExhaustionReason.ATTACK);
+    }
+
+    @Redirect(method = "stabAttack", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;causeFoodExhaustion(F)V"))
+    private void silkard$stabFoodExhaustion(Player player, float amount) {
+        player.causeFoodExhaustion(((ContextLevel) player.level()).silkard$spigotConfig().combatExhaustion, EntityExhaustionEvent.ExhaustionReason.ATTACK);
+    }
+
+    @Redirect(method = "onAttack", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;resetOnlyAttackStrengthTicker()V"))
+    private void silkard$deferAttackStrengthReset(Player player) {
+    }
+
+    @Inject(method = "actuallyHurt", at = @At("HEAD"), cancellable = true)
+    private void silkard$applyPlayerDamageEvent(ServerLevel level, DamageSource source, float damage, CallbackInfo ci) {
+        EntityDamageEvent event = this.silkard$damageEvent();
+        if (event != null) {
+            this.silkard$applyDamageEvent(level, source, damage, event);
+            ci.cancel();
+        }
     }
 
     @Redirect(method = "actuallyHurt(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;causeFoodExhaustion(F)V"))

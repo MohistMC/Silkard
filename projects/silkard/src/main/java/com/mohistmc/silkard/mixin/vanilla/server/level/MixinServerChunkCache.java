@@ -2,6 +2,7 @@ package com.mohistmc.silkard.mixin.vanilla.server.level;
 
 import com.mohistmc.silkard.injected.server.level.ContextChunkMap;
 import com.mohistmc.silkard.injected.server.level.ContextServerChunkCache;
+import com.mohistmc.silkard.injected.world.level.ContextLevel;
 import com.mohistmc.silkard.injected.world.level.ContextSpawnState;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -11,6 +12,7 @@ import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.TickRateManager;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.storage.LevelData;
@@ -145,6 +147,11 @@ public abstract class MixinServerChunkCache implements ContextServerChunkCache {
         this.clearCache();    }
     // CraftBukkit end
 
+    @Redirect(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/TickRateManager;runsNormally()Z"))
+    private boolean silkard$unloadFrozenChunks(TickRateManager tickRateManager) {
+        return tickRateManager.runsNormally() || ((ContextLevel) this.level).silkard$spigotConfig().unloadFrozenChunks;
+    }
+
     // CraftBukkit start - per-world spawn limits
     @Redirect(method = "tickChunks(Lnet/minecraft/util/profiling/ProfilerFiller;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/NaturalSpawner;getFilteredSpawningCategories(Lnet/minecraft/world/level/NaturalSpawner$SpawnState;ZZ)Ljava/util/List;"))
     private List<MobCategory> silkard$filteredSpawningCategories(NaturalSpawner.SpawnState state, boolean spawnEnemies, boolean spawnPersistent) {
@@ -181,6 +188,11 @@ public abstract class MixinServerChunkCache implements ContextServerChunkCache {
         return list;
     }
     // CraftBukkit end
+
+    @Redirect(method = "tickSpawningChunk", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;canSpawnEntitiesInChunk(Lnet/minecraft/world/level/ChunkPos;)Z"))
+    private boolean silkard$mobSpawnRange(ServerLevel level, net.minecraft.world.level.ChunkPos pos) {
+        return level.canSpawnEntitiesInChunk(pos) && ((ContextChunkMap) (Object) this.chunkMap).silkard$anyPlayerCloseEnoughForSpawning(pos);
+    }
 
     // CraftBukkit - the cached chunk can become accessible in the meantime
     @org.spongepowered.asm.mixin.injection.Inject(method = "getChunk", at = @org.spongepowered.asm.mixin.injection.At("HEAD"), cancellable = true)

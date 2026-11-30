@@ -49,6 +49,12 @@ public final class CraftChatMessage {
         return formatMap.get(color.getChar());
     }
 
+    // Spigot start
+    public static net.md_5.bungee.chat.VersionedComponentSerializer getBungee() {
+        return net.md_5.bungee.chat.VersionedComponentSerializer.forVersion(net.md_5.bungee.chat.ChatVersion.V1_21_5);
+    }
+    // Spigot end
+
     public static ChatColor getColor(ChatFormatting format) {
         return ChatColor.getByChar(format.code);
     }

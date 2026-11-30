@@ -21,8 +21,17 @@ public abstract class MixinConnection implements ContextConnection {
     @Unique
     public String hostname = "";
 
+    @Unique
+    private java.util.UUID silkard$spoofedUUID;
+
+    @Unique
+    private com.mojang.authlib.properties.Property[] silkard$spoofedProfile;
+
     @Shadow
     public abstract SocketAddress getRemoteAddress();
+
+    @Shadow
+    public io.netty.channel.Channel channel;
 
     // CraftBukkit - we can't wait here, this may be called from an event loop
     @Redirect(method = "disconnect(Lnet/minecraft/network/DisconnectionDetails;)V", at = @At(value = "INVOKE", target = "Lio/netty/channel/ChannelFuture;awaitUninterruptibly()Lio/netty/channel/ChannelFuture;"))
@@ -42,6 +51,26 @@ public abstract class MixinConnection implements ContextConnection {
 
     @Override
     public SocketAddress getRawAddress() {
-        return getRemoteAddress();
+        return channel.remoteAddress();
+    }
+
+    @Override
+    public java.util.UUID silkard$spoofedUUID() {
+        return silkard$spoofedUUID;
+    }
+
+    @Override
+    public void silkard$setSpoofedUUID(java.util.UUID uuid) {
+        this.silkard$spoofedUUID = uuid;
+    }
+
+    @Override
+    public com.mojang.authlib.properties.Property[] silkard$spoofedProfile() {
+        return silkard$spoofedProfile;
+    }
+
+    @Override
+    public void silkard$setSpoofedProfile(com.mojang.authlib.properties.Property[] profile) {
+        this.silkard$spoofedProfile = profile;
     }
 }

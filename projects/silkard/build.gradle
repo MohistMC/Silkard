@@ -53,6 +53,8 @@ dependencies {
 	include(implementation("net.java.dev.jna:jna:5.12.1"))
 	include(implementation("com.github.luben:zstd-jni:1.5.7-11"))
 	include(implementation(annotationProcessor("io.github.llamalad7:mixinextras-fabric:0.5.3")))
+	include(implementation("net.md-5:bungeecord-chat:1.21-R0.4"))
+	include(implementation("net.md-5:bungeecord-serializer:1.21-R0.4"))
 	// LibraryLoader start
 	implementation 'org.checkerframework:checker-qual:3.33.0'
 	implementation 'com.google.protobuf:protobuf-java:4.28.2'

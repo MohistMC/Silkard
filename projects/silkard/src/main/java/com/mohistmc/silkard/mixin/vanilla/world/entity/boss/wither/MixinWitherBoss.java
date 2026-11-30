@@ -2,6 +2,7 @@ package com.mohistmc.silkard.mixin.vanilla.world.entity.boss.wither;
 
 import com.mohistmc.silkard.injected.world.entity.ContextEntity;
 import com.mohistmc.silkard.injected.world.entity.ContextLivingEntity;
+import com.mohistmc.silkard.injected.world.level.ContextLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundLevelEventPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -60,6 +61,10 @@ public abstract class MixinWitherBoss extends Monster {
             double deltaX = this.getX() - player.getX();
             double deltaZ = this.getZ() - player.getZ();
             double distanceSquared = deltaX * deltaX + deltaZ * deltaZ;
+            int soundRadius = ((ContextLevel) level).silkard$spigotConfig().witherSpawnSoundRadius;
+            if (soundRadius > 0 && distanceSquared > (double) soundRadius * soundRadius) {
+                continue;
+            }
             if (distanceSquared > viewDistance * viewDistance) {
                 double deltaLength = Math.sqrt(distanceSquared);
                 double relativeX = player.getX() + (deltaX / deltaLength) * viewDistance;

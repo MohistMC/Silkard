@@ -12,6 +12,7 @@ import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.TickingBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.dimension.LevelStem;
@@ -21,7 +22,10 @@ import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.craftbukkit.block.CapturedBlockState;
 import org.bukkit.craftbukkit.util.CraftSpawnCategory;
 import org.bukkit.entity.SpawnCategory;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -62,6 +66,29 @@ public abstract class MixinLevel implements ContextLevel {
 
     @Unique
     public boolean populating;
+
+    @Unique
+    public org.spigotmc.SpigotWorldConfig spigotConfig;
+
+    @Unique
+    private org.spigotmc.TickLimiter tileLimiter;
+
+    @Unique
+    private int tileTickPosition;
+
+    @Shadow @Final
+    protected List<TickingBlockEntity> blockEntityTickers;
+
+    @Shadow @Final
+    private List<TickingBlockEntity> pendingBlockEntityTickers;
+
+    @Shadow
+    private boolean tickingBlockEntities;
+
+    @Override
+    public org.spigotmc.SpigotWorldConfig silkard$spigotConfig() {
+        return this.spigotConfig;
+    }
 
     @Unique
     public org.bukkit.generator.BiomeProvider biomeProvider;
@@ -204,6 +231,37 @@ public abstract class MixinLevel implements ContextLevel {
     }
 
     // CraftBukkit start - capture tree generation
+    @Inject(method = "<init>(Lnet/minecraft/world/level/storage/WritableLevelData;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/core/Holder;ZZJI)V", at = @At("TAIL"))
+    private void silkard$initSpigotConfig(net.minecraft.world.level.storage.WritableLevelData levelData, ResourceKey<Level> dimension, net.minecraft.core.RegistryAccess registryAccess, net.minecraft.core.Holder<net.minecraft.world.level.dimension.DimensionType> dimensionType, boolean isClientSide, boolean isDebug, long biomeZoomSeed, int maxChainedNeighborUpdates, CallbackInfo ci) {
+        String worldName = levelData instanceof net.minecraft.world.level.storage.PrimaryLevelData primaryLevelData ? primaryLevelData.getLevelName() : dimension.identifier().toString();
+        this.spigotConfig = new org.spigotmc.SpigotWorldConfig(worldName);
+        this.tileLimiter = new org.spigotmc.TickLimiter(this.spigotConfig.tileMaxTickTime);
+    }
+
+    @Overwrite
+    public void tickBlockEntities() {
+        this.tickingBlockEntities = true;
+        if (!this.pendingBlockEntityTickers.isEmpty()) {
+            this.blockEntityTickers.addAll(this.pendingBlockEntityTickers);
+            this.pendingBlockEntityTickers.clear();
+        }
+
+        Level level = (Level) (Object) this;
+        boolean tickBlockEntities = level.tickRateManager().runsNormally();
+        int tilesThisCycle = 0;
+        for (this.tileLimiter.initTick(); tilesThisCycle < this.blockEntityTickers.size() && (tilesThisCycle % 10 != 0 || this.tileLimiter.shouldContinue()); this.tileTickPosition++, tilesThisCycle++) {
+            this.tileTickPosition = this.tileTickPosition < this.blockEntityTickers.size() ? this.tileTickPosition : 0;
+            TickingBlockEntity ticker = this.blockEntityTickers.get(this.tileTickPosition);
+            if (ticker.isRemoved()) {
+                tilesThisCycle--;
+                this.blockEntityTickers.remove(this.tileTickPosition--);
+            } else if (tickBlockEntities && level.shouldTickBlocksAt(ticker.getPos())) {
+                ticker.tick();
+            }
+        }
+        this.tickingBlockEntities = false;
+    }
+
     @Inject(method = "<init>(Lnet/minecraft/world/level/storage/WritableLevelData;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/core/Holder;ZZJI)V", at = @At("TAIL"))
     private void silkard$initTicksPerSpawn(CallbackInfo ci) {
         for (SpawnCategory spawnCategory : SpawnCategory.values()) {

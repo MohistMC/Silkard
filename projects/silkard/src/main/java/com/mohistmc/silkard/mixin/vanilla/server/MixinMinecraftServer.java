@@ -158,7 +158,7 @@ public abstract class MixinMinecraftServer extends net.minecraft.util.thread.Ree
         CraftServer craftServer = this.server;
         if (craftServer != null && !silkard$pluginsLoaded) {
             silkard$pluginsLoaded = true;
-            org.spigotmc.SpigotConfig.init(new java.io.File("spigot.yml"));
+            org.spigotmc.SpigotConfig.init(craftServer.getSpigotConfigFile());
             org.spigotmc.SpigotConfig.registerCommands();
             craftServer.loadPlugins();
             craftServer.enablePlugins(org.bukkit.plugin.PluginLoadOrder.STARTUP);
@@ -882,6 +882,10 @@ public abstract class MixinMinecraftServer extends net.minecraft.util.thread.Ree
         }
     }
 
+    @Inject(method = "runServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;onServerExit()V"))
+    private void silkard$stopWatchdog(CallbackInfo ci) {
+        org.spigotmc.WatchdogThread.doStop(); // Spigot
+    }
 
     // CraftBukkit start - tick hooks: scheduler heartbeat, processQueue, per-world clocks/time
     /**

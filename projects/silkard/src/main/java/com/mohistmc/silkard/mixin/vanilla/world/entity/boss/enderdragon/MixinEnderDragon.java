@@ -2,11 +2,14 @@ package com.mohistmc.silkard.mixin.vanilla.world.entity.boss.enderdragon;
 
 import com.mohistmc.silkard.injected.world.entity.ContextEntity;
 import com.mohistmc.silkard.injected.world.entity.ContextLivingEntity;
+import com.mohistmc.silkard.injected.world.level.ContextLevel;
 import com.mohistmc.silkard.injected.world.level.ContextLevelAccessor;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundLevelEventPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -154,6 +157,29 @@ public abstract class MixinEnderDragon implements ContextLivingEntity {
             exp = 500;
         }
         return flag ? exp : 0;
+    }
+
+    @Redirect(method = "tickDeath", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;globalLevelEvent(ILnet/minecraft/core/BlockPos;I)V"))
+    private void silkard$dragonDeathSound(ServerLevel level, int eventId, BlockPos pos, int data) {
+        EnderDragon dragon = (EnderDragon) (Object) this;
+        int viewDistance = level.getCraftServer().getViewDistance() * 16;
+        int soundRadius = ((ContextLevel) level).silkard$spigotConfig().dragonDeathSoundRadius;
+        for (ServerPlayer player : level.getServer().getPlayerList().players) {
+            double deltaX = dragon.getX() - player.getX();
+            double deltaZ = dragon.getZ() - player.getZ();
+            double distanceSquared = deltaX * deltaX + deltaZ * deltaZ;
+            if (soundRadius > 0 && distanceSquared > (double) soundRadius * soundRadius) {
+                continue;
+            }
+            if (distanceSquared > viewDistance * viewDistance) {
+                double deltaLength = Math.sqrt(distanceSquared);
+                double relativeX = player.getX() + deltaX / deltaLength * viewDistance;
+                double relativeZ = player.getZ() + deltaZ / deltaLength * viewDistance;
+                player.connection.send(new ClientboundLevelEventPacket(eventId, new BlockPos((int) relativeX, (int) dragon.getY(), (int) relativeZ), data, true));
+            } else {
+                player.connection.send(new ClientboundLevelEventPacket(eventId, pos, data, true));
+            }
+        }
     }
 
     @Redirect(method = "tickDeath", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/gamerules/GameRules;get(Lnet/minecraft/world/level/gamerules/GameRule;)Ljava/lang/Object;"))

@@ -1,7 +1,9 @@
 package com.mohistmc.silkard.mixin.vanilla.world.level.chunk.storage;
 
+import com.mohistmc.silkard.injected.world.level.ContextLevel;
 import com.mohistmc.silkard.injected.world.level.chunk.storage.ContextSimpleRegionStorage;
 import java.util.concurrent.ExecutionException;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerChunkCache;
@@ -37,7 +39,16 @@ public abstract class MixinSimpleRegionStorage implements ContextSimpleRegionSto
                 }
             }
         }
-        return ((SimpleRegionStorage) (Object) this).upgradeChunkTag(chunkTag, defaultVersion, dataFixContextTag, targetVersion);
+        boolean belowZeroGeneration = levelaccessor != null
+                ? ((ContextLevel) levelaccessor).silkard$spigotConfig().belowZeroGenerationInExistingChunks
+                : org.spigotmc.SpigotConfig.belowZeroGenerationInExistingChunks;
+        boolean stopBelowZero = k <= 2730 && !belowZeroGeneration
+                && "full".equals(chunkTag.getCompoundOrEmpty("Level").getStringOr("Status", ""));
+        CompoundTag upgraded = ((SimpleRegionStorage) (Object) this).upgradeChunkTag(chunkTag, defaultVersion, dataFixContextTag, targetVersion);
+        if (stopBelowZero) {
+            upgraded.putString("Status", BuiltInRegistries.CHUNK_STATUS.getKey(ChunkStatus.SPAWN).toString());
+        }
+        return upgraded;
     }
 
     @Unique

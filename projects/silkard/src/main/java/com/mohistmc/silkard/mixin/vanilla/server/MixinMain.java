@@ -5,6 +5,7 @@ import com.mohistmc.silkard.bukkit.MainHook;
 import com.mojang.serialization.Dynamic;
 import java.io.File;
 import java.io.IOException;
+import joptsimple.OptionParser;
 import joptsimple.OptionSet;
 import joptsimple.OptionSpec;
 import net.minecraft.SharedConstants;
@@ -43,6 +44,12 @@ public class MixinMain {
     @Inject(method = "main", at = @At("HEAD"))
     private static void silkard$bukkitOptions(String[] args, CallbackInfo ci) {
         MainHook.configure(org.bukkit.craftbukkit.Main.bukkitOptions(args)); // CraftBukkit
+    }
+
+    @Inject(method = "main", at = @At(value = "INVOKE", target = "Ljoptsimple/OptionParser;parse([Ljava/lang/String;)Ljoptsimple/OptionSet;"))
+    private static void silkard$spigotOptions(String[] args, CallbackInfo ci, @Local OptionParser parser) {
+        parser.acceptsAll(java.util.List.of("S", "spigot-settings"), "File for spigot settings")
+                .withRequiredArg().ofType(File.class).defaultsTo(new File("spigot.yml")).describedAs("Yml file");
     }
 
     /**

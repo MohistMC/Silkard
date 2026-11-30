@@ -1,6 +1,7 @@
 package com.mohistmc.silkard.mixin.vanilla.world.food;
 
 import com.mohistmc.silkard.injected.world.food.ContextFoodData;
+import com.mohistmc.silkard.injected.world.level.ContextLevel;
 import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -111,7 +112,7 @@ public class MixinFoodData implements ContextFoodData {
             ++this.tickTimer;
             if (this.tickTimer >= this.unsaturatedRegenRate) {
                 player.heal(1.0F, EntityRegainHealthEvent.RegainReason.SATIATED);
-                player.causeFoodExhaustion(6.0F, EntityExhaustionEvent.ExhaustionReason.REGEN);
+                player.causeFoodExhaustion(((ContextLevel) player.level()).silkard$spigotConfig().regenExhaustion, EntityExhaustionEvent.ExhaustionReason.REGEN);
                 this.tickTimer = 0;
             }
         } else if (this.foodLevel <= 0) {

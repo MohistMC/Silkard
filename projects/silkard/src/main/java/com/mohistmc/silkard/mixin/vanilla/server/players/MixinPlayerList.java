@@ -4,6 +4,7 @@ import com.mohistmc.silkard.injected.server.ContextMinecraftServer;
 import com.mohistmc.silkard.injected.server.level.ContextServerPlayer;
 import com.mohistmc.silkard.injected.server.players.ContextPlayerList;
 import com.mohistmc.silkard.injected.world.inventory.ContextAbstractContainerMenu;
+import com.mohistmc.silkard.injected.world.level.ContextLevel;
 import com.mohistmc.silkard.injected.world.entity.ContextEntity;
 import com.google.common.collect.Sets;
 import com.mojang.authlib.GameProfile;
@@ -36,9 +37,11 @@ import net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.network.protocol.game.ClientboundSetChunkCacheRadiusPacket;
 import net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundSetExperiencePacket;
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundSetSimulationDistancePacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket;
 import net.minecraft.network.protocol.game.GameProtocols;
@@ -261,7 +264,7 @@ public abstract class MixinPlayerList implements ContextPlayerList {
         ServerPlayer entity = new ServerPlayer(this.server, this.server.getLevel(Level.OVERWORLD), gameprofile, ClientInformation.createDefault());
         ((ContextServerPlayer) entity).silkard$transferCookieConnection((CraftPlayer.TransferCookieConnection) (Object) serverloginpacketlistenerimpl);
         org.bukkit.entity.Player player = entity.getBukkitEntity();
-        PlayerLoginEvent event = new PlayerLoginEvent(player, ((com.mohistmc.silkard.injected.network.ContextConnection) connection).silkard$hostname(), ((java.net.InetSocketAddress) address).getAddress());
+        PlayerLoginEvent event = new PlayerLoginEvent(player, ((com.mohistmc.silkard.injected.network.ContextConnection) connection).silkard$hostname(), ((java.net.InetSocketAddress) address).getAddress(), ((java.net.InetSocketAddress) ((com.mohistmc.silkard.injected.network.ContextConnection) connection).getRawAddress()).getAddress());
 
         if (this.bans.isBanned(nameAndId)) {
             UserBanListEntry userbanlistentry = (UserBanListEntry) this.bans.get(nameAndId);
@@ -378,7 +381,7 @@ public abstract class MixinPlayerList implements ContextPlayerList {
         boolean flag1 = gamerules.get(GameRules.REDUCED_DEBUG_INFO);
         boolean flag2 = gamerules.get(GameRules.LIMITED_CRAFTING);
 
-        servergamepacketlistenerimpl.send(new ClientboundLoginPacket(player.getId(), leveldata.isHardcore(), this.server.levelKeys(), ((PlayerList) (Object) this).getMaxPlayers(), ((PlayerList) (Object) this).getViewDistance(), ((PlayerList) (Object) this).getSimulationDistance(), flag1, !flag, flag2, player.createCommonSpawnInfo(serverlevel), this.server.usesAuthentication(), this.server.enforceSecureProfile()));
+        servergamepacketlistenerimpl.send(new ClientboundLoginPacket(player.getId(), leveldata.isHardcore(), this.server.levelKeys(), ((PlayerList) (Object) this).getMaxPlayers(), ((ContextLevel) serverlevel).silkard$spigotConfig().viewDistance, ((ContextLevel) serverlevel).silkard$spigotConfig().simulationDistance, flag1, !flag, flag2, player.createCommonSpawnInfo(serverlevel), this.server.usesAuthentication(), this.server.enforceSecureProfile()));
         player.getBukkitEntity().sendSupportedChannels(); // CraftBukkit
         servergamepacketlistenerimpl.send(new ClientboundChangeDifficultyPacket(leveldata.getDifficulty(), leveldata.isDifficultyLocked()));
         servergamepacketlistenerimpl.send(new ClientboundPlayerAbilitiesPacket(player.getAbilities()));
@@ -716,6 +719,8 @@ public abstract class MixinPlayerList implements ContextPlayerList {
         LevelData leveldata = serverlevel1.getLevelData();
 
         serverplayer1.connection.send(new ClientboundRespawnPacket(serverplayer1.createCommonSpawnInfo(serverlevel1), b0));
+        serverplayer1.connection.send(new ClientboundSetChunkCacheRadiusPacket(((ContextLevel) serverlevel1).silkard$spigotConfig().viewDistance));
+        serverplayer1.connection.send(new ClientboundSetSimulationDistancePacket(((ContextLevel) serverlevel1).silkard$spigotConfig().simulationDistance));
         serverplayer1.connection.teleport(CraftLocation.toBukkit(serverplayer1.position(), serverlevel1.getWorld(), serverplayer1.getYRot(), serverplayer1.getXRot()));
         serverplayer1.connection.send(new ClientboundSetDefaultSpawnPositionPacket(serverlevel.getRespawnData()));
         serverplayer1.connection.send(new ClientboundChangeDifficultyPacket(leveldata.getDifficulty(), leveldata.isDifficultyLocked()));

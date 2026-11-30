@@ -4,6 +4,7 @@ import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap.Builder;
 import com.google.common.collect.Lists;
+import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -292,6 +293,7 @@ public class CraftMetaBookSigned extends CraftMetaItem implements BookMeta {
         if (this.pages != null) {
             meta.pages = new ArrayList<Component>(this.pages);
         }
+        meta.spigot = meta.new SpigotMeta(); // Spigot
         return meta;
     }
 
@@ -364,4 +366,80 @@ public class CraftMetaBookSigned extends CraftMetaItem implements BookMeta {
 
         return builder;
     }
+
+    // Spigot start
+    private BookMeta.Spigot spigot = new SpigotMeta();
+
+    private class SpigotMeta extends BookMeta.Spigot {
+        private String pageToJSON(Component page) {
+            return CraftChatMessage.toJSON(page);
+        }
+
+        private Component componentsToPage(net.md_5.bungee.api.chat.BaseComponent[] components) {
+            return CraftChatMessage.fromJSON(CraftChatMessage.getBungee().toString(components));
+        }
+
+        @Override
+        public net.md_5.bungee.api.chat.BaseComponent[] getPage(int page) {
+            Preconditions.checkArgument(isValidPage(page), "Invalid page number");
+            return CraftChatMessage.getBungee().parse(pageToJSON(pages.get(page - 1)));
+        }
+
+        @Override
+        public void setPage(int page, net.md_5.bungee.api.chat.BaseComponent... text) {
+            if (!isValidPage(page)) {
+                throw new IllegalArgumentException("Invalid page number " + page + "/" + getPageCount());
+            }
+            CraftMetaBookSigned.this.pages.set(page - 1, componentsToPage(text == null ? new net.md_5.bungee.api.chat.BaseComponent[0] : text));
+        }
+
+        @Override
+        public void setPages(net.md_5.bungee.api.chat.BaseComponent[]... pages) {
+            setPages(Arrays.asList(pages));
+        }
+
+        @Override
+        public void addPage(net.md_5.bungee.api.chat.BaseComponent[]... pages) {
+            for (net.md_5.bungee.api.chat.BaseComponent[] page : pages) {
+                CraftMetaBookSigned.this.internalAddPage(componentsToPage(page == null ? new net.md_5.bungee.api.chat.BaseComponent[0] : page));
+            }
+        }
+
+        @Override
+        public List<net.md_5.bungee.api.chat.BaseComponent[]> getPages() {
+            if (CraftMetaBookSigned.this.pages == null) return ImmutableList.of();
+            List<Component> copy = ImmutableList.copyOf(CraftMetaBookSigned.this.pages);
+            return new AbstractList<net.md_5.bungee.api.chat.BaseComponent[]>() {
+                @Override
+                public net.md_5.bungee.api.chat.BaseComponent[] get(int index) {
+                    return CraftChatMessage.getBungee().parse(pageToJSON(copy.get(index)));
+                }
+
+                @Override
+                public int size() {
+                    return copy.size();
+                }
+            };
+        }
+
+        @Override
+        public void setPages(List<net.md_5.bungee.api.chat.BaseComponent[]> pages) {
+            if (pages.isEmpty()) {
+                CraftMetaBookSigned.this.pages = null;
+                return;
+            }
+            if (CraftMetaBookSigned.this.pages != null) {
+                CraftMetaBookSigned.this.pages.clear();
+            }
+            for (net.md_5.bungee.api.chat.BaseComponent[] page : pages) {
+                addPage(page);
+            }
+        }
+    }
+
+    @Override
+    public BookMeta.Spigot spigot() {
+        return spigot;
+    }
+    // Spigot end
 }

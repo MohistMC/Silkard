@@ -2,6 +2,7 @@ package com.mohistmc.silkard.mixin.vanilla.world.level.block;
 
 import com.mohistmc.silkard.injected.world.entity.ContextEntity;
 import com.mohistmc.silkard.injected.world.entity.ContextEntityType;
+import com.mohistmc.silkard.injected.world.level.ContextLevel;
 import com.mohistmc.silkard.injected.world.level.portal.ContextPortalForcer;
 import com.mohistmc.silkard.injected.world.level.portal.ContextTeleportTransition;
 import java.util.Optional;
@@ -11,6 +12,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.BlockUtil;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -48,6 +50,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(NetherPortalBlock.class)
 public abstract class MixinNetherPortalBlock {
+
+    @Inject(method = "randomTick", at = @At("HEAD"), cancellable = true)
+    private void silkard$portalSpawns(BlockState state, ServerLevel level, BlockPos pos, RandomSource random, CallbackInfo ci) {
+        if (!((ContextLevel) level).silkard$spigotConfig().enableZombiePigmenPortalSpawns) {
+            ci.cancel();
+        }
+    }
 
     @Unique
     private int silkard$searchRadius;

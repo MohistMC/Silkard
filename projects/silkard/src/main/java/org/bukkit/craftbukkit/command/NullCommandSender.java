@@ -107,4 +107,29 @@ public final class NullCommandSender implements CommandSender {
     public void setOp(boolean value) {
         throw new UnsupportedOperationException("Not supported yet.");
     }
+
+    // Spigot start
+    private final CommandSender.Spigot spigot = new CommandSender.Spigot() {
+        @Override
+        public void sendMessage(net.md_5.bungee.api.chat.BaseComponent component) {
+        }
+
+        @Override
+        public void sendMessage(net.md_5.bungee.api.chat.BaseComponent... components) {
+        }
+
+        @Override
+        public void sendMessage(UUID sender, net.md_5.bungee.api.chat.BaseComponent component) {
+        }
+
+        @Override
+        public void sendMessage(UUID sender, net.md_5.bungee.api.chat.BaseComponent... components) {
+        }
+    };
+
+    @Override
+    public CommandSender.Spigot spigot() {
+        return spigot;
+    }
+    // Spigot end
 }

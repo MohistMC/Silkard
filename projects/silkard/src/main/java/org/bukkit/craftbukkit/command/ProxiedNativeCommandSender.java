@@ -132,4 +132,10 @@ public class ProxiedNativeCommandSender implements ProxiedCommandSender {
         getCaller().setOp(value);
     }
 
+    // Spigot start
+    @Override
+    public CommandSender.Spigot spigot() {
+        return getCaller().spigot();
+    }
+    // Spigot end
 }

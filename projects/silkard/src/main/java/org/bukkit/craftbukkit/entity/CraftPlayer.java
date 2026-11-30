@@ -8,6 +8,7 @@ import com.mojang.datafixers.util.Pair;
 import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.shorts.ShortArraySet;
 import it.unimi.dsi.fastutil.shorts.ShortSet;
+import net.md_5.bungee.api.chat.BaseComponent;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
@@ -506,6 +507,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
 
     @Override
     public void kickPlayer(String message) {
+        org.spigotmc.AsyncCatcher.catchOp("player kick"); // Spigot
         getHandle().silkard$transferCookieConnection().kickPlayer(CraftChatMessage.fromStringOrEmpty(message, true));
     }
 
@@ -2379,6 +2381,17 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
         showDialog(nms.orElseThrow(() -> new IllegalArgumentException("Dialog does not exist on server: " + dialog)));
     }
 
+    @Override
+    public void showDialog(net.md_5.bungee.api.dialog.Dialog dialog) {
+        Preconditions.checkArgument(dialog != null, "Dialog cannot be null");
+
+        com.google.gson.JsonElement json = CraftChatMessage.getBungee().getDialogSerializer().toJson(dialog);
+        net.minecraft.server.dialog.Dialog nms = net.minecraft.server.dialog.Dialog.DIRECT_CODEC
+                .parse(getHandle().level().registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE), json)
+                .getOrThrow();
+        showDialog(Holder.direct(nms));
+    }
+
     private void showDialog(Holder<net.minecraft.server.dialog.Dialog> dialog) {
         if (getHandle().connection == null) {
             return;
@@ -2390,4 +2403,79 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
 
         getHandle().openDialog(dialog);
     }
+
+    // Spigot start
+    private final Player.Spigot spigot = new Player.Spigot() {
+        @Override
+        public InetSocketAddress getRawAddress() {
+            return (InetSocketAddress) ((com.mohistmc.silkard.injected.server.network.ContextServerCommonPacketListenerImpl) getHandle().connection).getRawAddress();
+        }
+
+        @Override
+        public void respawn() {
+            if (getHealth() <= 0 && isOnline()) {
+                ((com.mohistmc.silkard.injected.server.players.ContextPlayerList) server.getServer().getPlayerList())
+                        .silkard$respawnWithReason(getHandle(), false, Entity.RemovalReason.KILLED, org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.PLUGIN);
+            }
+        }
+
+        @Override
+        public Set<Player> getHiddenPlayers() {
+            Set<Player> ret = new HashSet<>();
+            for (Player player : getServer().getOnlinePlayers()) {
+                if (!CraftPlayer.this.canSee(player)) {
+                    ret.add(player);
+                }
+            }
+            return java.util.Collections.unmodifiableSet(ret);
+        }
+
+        @Override
+        public void sendMessage(BaseComponent component) {
+            this.sendMessage(new BaseComponent[]{component});
+        }
+
+        @Override
+        public void sendMessage(BaseComponent... components) {
+            this.sendMessage(net.md_5.bungee.api.ChatMessageType.SYSTEM, components);
+        }
+
+        @Override
+        public void sendMessage(UUID sender, BaseComponent component) {
+            this.sendMessage(net.md_5.bungee.api.ChatMessageType.CHAT, sender, component);
+        }
+
+        @Override
+        public void sendMessage(UUID sender, BaseComponent... components) {
+            this.sendMessage(net.md_5.bungee.api.ChatMessageType.CHAT, sender, components);
+        }
+
+        @Override
+        public void sendMessage(net.md_5.bungee.api.ChatMessageType position, BaseComponent component) {
+            this.sendMessage(position, new BaseComponent[]{component});
+        }
+
+        @Override
+        public void sendMessage(net.md_5.bungee.api.ChatMessageType position, BaseComponent... components) {
+            this.sendMessage(position, null, components);
+        }
+
+        @Override
+        public void sendMessage(net.md_5.bungee.api.ChatMessageType position, UUID sender, BaseComponent component) {
+            this.sendMessage(position, sender, new BaseComponent[]{component});
+        }
+
+        @Override
+        public void sendMessage(net.md_5.bungee.api.ChatMessageType position, UUID sender, BaseComponent... components) {
+            if (getHandle().connection == null) return;
+            Component message = CraftChatMessage.fromJSON(CraftChatMessage.getBungee().toString(components));
+            getHandle().connection.send(new net.minecraft.network.protocol.game.ClientboundSystemChatPacket(message, position == net.md_5.bungee.api.ChatMessageType.ACTION_BAR));
+        }
+    };
+
+    @Override
+    public Player.Spigot spigot() {
+        return spigot;
+    }
+    // Spigot end
 }

@@ -79,6 +79,10 @@ public final class CraftItemStack extends ItemStack {
         return stack;
     }
 
+    public static ItemStack asBukkitMirror(net.minecraft.world.item.ItemStack original) {
+        return asCraftMirror(original);
+    }
+
     public static CraftItemStack asCraftMirror(net.minecraft.world.item.ItemStack original) {
         return new CraftItemStack((original == null || original.isEmpty()) ? null : original);
     }

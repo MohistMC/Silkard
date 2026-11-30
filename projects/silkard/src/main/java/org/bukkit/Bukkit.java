@@ -2198,4 +2198,11 @@ public final class Bukkit {
     public static UnsafeValues getUnsafe() {
         return server.getUnsafe();
     }
+
+    // Spigot start
+    @NotNull
+    public static Server.Spigot spigot() {
+        return server.spigot();
+    }
+    // Spigot end
 }

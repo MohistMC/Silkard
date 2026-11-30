@@ -1,10 +1,12 @@
 package com.mohistmc.silkard.mixin.vanilla.world.level.block;
 
 import com.llamalad7.mixinextras.sugar.Local;
+import com.mohistmc.silkard.injected.world.level.ContextLevel;
 import java.util.LinkedList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -26,6 +28,12 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  */
 @Mixin(SweetBerryBushBlock.class)
 public class MixinSweetBerryBushBlock {
+
+    @Redirect(method = "randomTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/RandomSource;nextInt(I)I"))
+    private int silkard$berryRate(RandomSource random, int bound, BlockState state, ServerLevel level, BlockPos pos, RandomSource tickRandom) {
+        int modifier = ((ContextLevel) level).silkard$spigotConfig().sweetBerryModifier;
+        return random.nextFloat() < modifier / (100.0F * bound) ? 0 : 1;
+    }
 
     // CraftBukkit start - BlockGrowEvent
     @Redirect(method = "randomTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"))

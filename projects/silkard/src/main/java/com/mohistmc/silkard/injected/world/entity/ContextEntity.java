@@ -143,6 +143,10 @@ public interface ContextEntity extends ContextEntityAccess {
         throw new ContextStateException("Not implemented");
     }
 
+    default org.spigotmc.ActivationRange.ActivationType silkard$activationType() {
+        throw new ContextStateException("Not implemented");
+    }
+
     default long silkard$activatedTick() {
         throw new ContextStateException("Not implemented");
     }

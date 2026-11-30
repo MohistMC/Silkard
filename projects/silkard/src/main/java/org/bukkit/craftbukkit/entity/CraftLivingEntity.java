@@ -368,12 +368,12 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
 
     @Override
     public int getNoDamageTicks() {
-        return getHandle().invulnerableTime;
+        return getHandle().damageCooldownTime;
     }
 
     @Override
     public void setNoDamageTicks(int ticks) {
-        getHandle().invulnerableTime = ticks;
+        getHandle().damageCooldownTime = ticks;
     }
 
     @Override

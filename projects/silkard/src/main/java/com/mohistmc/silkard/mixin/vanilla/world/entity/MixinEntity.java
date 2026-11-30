@@ -6,6 +6,7 @@ import org.bukkit.craftbukkit.entity.CraftEntity;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.bukkit.event.entity.EntityRemoveEvent;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,6 +29,7 @@ public abstract class MixinEntity implements ContextEntity {
     @Shadow private float yRot;
     @Shadow private Level level;
     @Shadow @Final public abstract double getX();
+    @Shadow @Final public abstract double getY();
     @Shadow @Final public abstract double getZ();
     // CraftBukkit start
     @Unique public boolean forceDrops;
@@ -44,11 +46,49 @@ public abstract class MixinEntity implements ContextEntity {
     // Marks an entity, that it was removed by a plugin via Entity#remove
     // Main use case currently is for SPIGOT-7487, preventing dropping of leash when leash is removed
     @Unique public boolean pluginRemoved = false;
+    @Unique public final org.spigotmc.ActivationRange.ActivationType silkard$activationType = org.spigotmc.ActivationRange.initializeEntityActivationType((Entity) (Object) this);
+    @Unique public boolean silkard$defaultActivationState;
+    @Unique public long silkard$activatedTick = Integer.MIN_VALUE;
     @Unique private CraftEntity silkard$bukkitEntity;
     // @formatter:on
 
     public float getBukkitYaw() {
         return this.yRot;
+    }
+
+    @Override
+    public org.spigotmc.ActivationRange.ActivationType silkard$activationType() {
+        return this.silkard$activationType;
+    }
+
+    @Override
+    public long silkard$activatedTick() {
+        return this.silkard$activatedTick;
+    }
+
+    @Override
+    public void silkard$setActivatedTick(long activatedTick) {
+        this.silkard$activatedTick = activatedTick;
+    }
+
+    @Override
+    public boolean silkard$defaultActivationState() {
+        return this.silkard$defaultActivationState;
+    }
+
+    @Override
+    public void silkard$setDefaultActivationState(boolean state) {
+        this.silkard$defaultActivationState = state;
+    }
+
+    @Override
+    public void inactiveTick() {
+    }
+
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void silkard$initActivation(EntityType<?> type, Level level, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        this.silkard$defaultActivationState = org.spigotmc.ActivationRange.initializeEntityActivationState((Entity) (Object) this,
+                ((com.mohistmc.silkard.injected.world.level.ContextLevel) level).silkard$spigotConfig());
     }
 
     public boolean isChunkLoaded() {
@@ -213,6 +253,34 @@ public abstract class MixinEntity implements ContextEntity {
     @Override
     public void silkard$setLastLavaContact(BlockPos lastLavaContact) {
         this.lastLavaContact = lastLavaContact;
+    }
+
+    /**
+     * @author Mgazul
+     * @reason CraftBukkit - capture death drops and fire EntityDropItemEvent
+     */
+    @Overwrite
+    public net.minecraft.world.entity.item.ItemEntity spawnAtLocation(net.minecraft.server.level.ServerLevel level, net.minecraft.world.item.ItemStack itemStack, net.minecraft.world.phys.Vec3 offset) {
+        if (itemStack.isEmpty()) {
+            return null;
+        }
+        if ((Object) this instanceof net.minecraft.world.entity.LivingEntity
+                && !((com.mohistmc.silkard.injected.world.entity.ContextLivingEntity) (Object) this).silkard$forceDrops()) {
+            ((com.mohistmc.silkard.injected.world.entity.ContextLivingEntity) (Object) this).silkard$drops()
+                    .add(org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(itemStack));
+            return null;
+        }
+        net.minecraft.world.entity.item.ItemEntity itemEntity = new net.minecraft.world.entity.item.ItemEntity(level,
+                this.getX() + offset.x, this.getY() + offset.y, this.getZ() + offset.z, itemStack);
+        itemEntity.setDefaultPickUpDelay();
+        org.bukkit.event.entity.EntityDropItemEvent event = new org.bukkit.event.entity.EntityDropItemEvent(
+                this.getBukkitEntity(), (org.bukkit.entity.Item) itemEntity.getBukkitEntity());
+        level.getCraftServer().getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return null;
+        }
+        level.addFreshEntity(itemEntity);
+        return itemEntity;
     }
 
     // CraftBukkit start

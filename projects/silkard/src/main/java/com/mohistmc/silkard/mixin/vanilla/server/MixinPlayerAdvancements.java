@@ -43,10 +43,10 @@ public abstract class MixinPlayerAdvancements {
         // CraftBukkit end
     }
 
-    @Inject(method = "save", at = @At("HEAD"))
+    @Inject(method = "save", at = @At("HEAD"), cancellable = true)
     private void silkard$disableAdvancementSaving(CallbackInfo ci) {
-        if (org.spigotmc.SpigotConfig.disableAdvancementSaving) {
-            return;
+        if (SpigotConfig.disableAdvancementSaving) {
+            ci.cancel();
         }
     }
 }

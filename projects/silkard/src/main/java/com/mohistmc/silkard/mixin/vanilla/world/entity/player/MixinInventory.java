@@ -23,6 +23,7 @@ public abstract class MixinInventory implements ContextInventory {
     // @formatter:off
     @Shadow public Player player;
     @Shadow public NonNullList<ItemStack> items;
+    @Shadow public abstract ItemStack getItem(int slot);
     // @formatter:on
 
     // CraftBukkit start - add fields and methods
@@ -33,7 +34,7 @@ public abstract class MixinInventory implements ContextInventory {
     public List<ItemStack> getContents() {
         List<ItemStack> combined = new ArrayList<>(Inventory.SLOT_OFFHAND + 1);
         for (int i = 0; i <= Inventory.SLOT_OFFHAND; i++) {
-            combined.add(this.items.get(i));
+            combined.add(getItem(i));
         }
         return combined;
     }
@@ -41,7 +42,7 @@ public abstract class MixinInventory implements ContextInventory {
     public List<ItemStack> getArmorContents() {
         List<ItemStack> combined = new ArrayList<>(Inventory.SLOT_OFFHAND - Inventory.INVENTORY_SIZE);
         for (int i = Inventory.INVENTORY_SIZE; i < Inventory.SLOT_OFFHAND; i++) {
-            combined.add(this.items.get(i));
+            combined.add(getItem(i));
         }
         return combined;
     }

@@ -12,10 +12,11 @@ public class ServerShutdownThread extends Thread {
     @Override
     public void run() {
         try {
+            org.spigotmc.AsyncCatcher.enabled = false; // Spigot
             server.close();
         } finally {
             try {
-               // server.terminal.close();
+                server.terminal().close();
             } catch (Exception e) {
             }
         }

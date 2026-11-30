@@ -1,6 +1,7 @@
 package com.mohistmc.silkard.mixin.vanilla.world.entity.item;
 
 import com.mohistmc.silkard.injected.world.entity.item.ContextPrimedTnt;
+import com.mohistmc.silkard.injected.world.level.ContextLevel;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -40,6 +41,15 @@ public class MixinPrimedTnt implements ContextPrimedTnt {
     private float silkard$radius;
     @Unique
     private boolean silkard$fire;
+
+    // Spigot - limit TNT ticks per world tick
+    @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
+    private void silkard$maxTntPerTick(CallbackInfo ci) {
+        org.spigotmc.SpigotWorldConfig config = ((ContextLevel) ((Entity) (Object) this).level()).silkard$spigotConfig();
+        if (config.maxTntTicksPerTick > 0 && ++config.currentPrimedTnt > config.maxTntTicksPerTick) {
+            ci.cancel();
+        }
+    }
 
     // CraftBukkit start - discard after the explosion so the prime event still has a location
     @Redirect(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/item/PrimedTnt;discard()V"))

@@ -19,7 +19,9 @@ import org.bukkit.event.hanging.HangingBreakEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -33,6 +35,12 @@ public abstract class MixinBlockAttachedEntity {
 
     private Level silkard$level() {
         return ((Entity) (Object) this).level();
+    }
+
+    // Spigot - configurable hanging check interval
+    @ModifyConstant(method = "tick", constant = @Constant(intValue = 100))
+    private int silkard$hangingTickFrequency(int original) {
+        return ((ContextLevel) this.silkard$level()).silkard$spigotConfig().hangingTickFrequency;
     }
 
     // CraftBukkit start - fire break events

@@ -12,7 +12,6 @@ import com.mohistmc.tools.NumberUtil;
 import com.mohistmc.tools.OSUtil;
 import com.mohistmc.tools.StatsUtils;
 import com.mohistmc.tools.StringUtil;
-import java.io.File;
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -31,7 +30,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.generator.WorldInfo;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
-import org.spigotmc.SpigotConfig;
 
 public class SilkardCommand extends Command {
 
@@ -122,8 +120,9 @@ public class SilkardCommand extends Command {
                 }
             }
             case "reload" -> {
-                SpigotConfig.init(new File("spigot.yml"));
-                ((CraftServer) Bukkit.getServer()).reloadCount++;
+                CraftServer craftServer = (CraftServer) Bukkit.getServer();
+                craftServer.reloadSpigotConfig();
+                craftServer.reloadCount++;
                 sender.sendMessage(I18n.as("silkardcmd.reload.complete"));
                 return true;
             }

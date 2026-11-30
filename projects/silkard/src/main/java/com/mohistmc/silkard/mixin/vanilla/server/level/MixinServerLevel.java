@@ -3,6 +3,7 @@ package com.mohistmc.silkard.mixin.vanilla.server.level;
 import com.mohistmc.silkard.injected.server.level.ContextServerLevel;
 import com.mohistmc.silkard.injected.world.entity.ContextEntity;
 import com.mohistmc.silkard.injected.world.level.ContextExplosion;
+import com.mohistmc.silkard.injected.world.level.ContextLevel;
 import com.mohistmc.silkard.injected.world.level.saveddata.ContextWeatherData;
 import java.util.List;
 import java.util.UUID;
@@ -67,6 +68,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(ServerLevel.class)
 public abstract class MixinServerLevel implements ContextServerLevel {
+
+    @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/players/PlayerList;getViewDistance()I"))
+    private int silkard$worldViewDistance(PlayerList playerList) {
+        return ((ContextLevel) (Object) this).silkard$spigotConfig().viewDistance;
+    }
+
+    @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/players/PlayerList;getSimulationDistance()I"))
+    private int silkard$worldSimulationDistance(PlayerList playerList) {
+        return ((ContextLevel) (Object) this).silkard$spigotConfig().simulationDistance;
+    }
 
     // @formatter:off
     @Shadow @Final private ServerChunkCache chunkSource;
@@ -243,8 +254,38 @@ public abstract class MixinServerLevel implements ContextServerLevel {
         if (!CraftEventFactory.doEntityAddEventCalling((ServerLevel) (Object) this, entity, reason)) {
             return false;
         }
+        this.silkard$mergeExperience(entity);
         return ((ServerLevel) (Object) this).addFreshEntity(entity);
     }
+
+    // Spigot start
+    private void silkard$mergeExperience(Entity entity) {
+        if (!(entity instanceof net.minecraft.world.entity.ExperienceOrb xp)) {
+            return;
+        }
+        double radius = ((ContextLevel) (Object) this).silkard$spigotConfig().expMerge;
+        if (radius <= 0) {
+            return;
+        }
+        for (Entity nearby : ((ServerLevel) (Object) this).getEntities(entity, entity.getBoundingBox().inflate(radius, radius, radius))) {
+            if (nearby instanceof net.minecraft.world.entity.ExperienceOrb other && !other.isRemoved()) {
+                xp.setValue(xp.getValue() + other.getValue());
+                ((ContextEntity) (Object) other).discard(null);
+            }
+        }
+    }
+
+    @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;tickBlockEntities()V", shift = At.Shift.AFTER))
+    private void silkard$resetPrimedTnt(java.util.function.BooleanSupplier haveTime, CallbackInfo ci) {
+        ((ContextLevel) (Object) this).silkard$spigotConfig().currentPrimedTnt = 0;
+    }
+
+    @Redirect(method = "tickThunder", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/RandomSource;nextInt(I)I"))
+    private int silkard$thunderChance(RandomSource random, int bound) {
+        int chance = ((ContextLevel) (Object) this).silkard$spigotConfig().thunderChance;
+        return chance > 0 ? random.nextInt(chance) : 1;
+    }
+    // Spigot end
 
     // CraftBukkit - 2-arg tryAdd, vanilla only ships the no-reason variant
     @Override
