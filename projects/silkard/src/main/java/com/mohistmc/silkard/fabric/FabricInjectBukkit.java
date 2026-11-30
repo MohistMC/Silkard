@@ -124,7 +124,10 @@ public class FabricInjectBukkit {
                 int id = Item.getId(block.asItem());
                 Item item = Item.byId(id);
 
-                Material material = Material.addMaterial(materialName, id, true, false, CraftNamespacedKey.fromMinecraft(resourceLocation));
+                Material material = Material.getMaterial(materialName);
+                if (material == null) {
+                    material = Material.addMaterial(materialName, id, true, false, CraftNamespacedKey.fromMinecraft(resourceLocation));
+                }
                 if (material != null) {
                     CraftMagicNumbers.BLOCK_MATERIAL.put(block, material);
                     CraftMagicNumbers.MATERIAL_BLOCK.put(material, block);
