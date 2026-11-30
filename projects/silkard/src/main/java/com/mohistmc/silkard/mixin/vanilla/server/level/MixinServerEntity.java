@@ -44,13 +44,12 @@ public class MixinServerEntity implements ContextServerEntity {
         return this.silkard$trackedPlayers;
     }
 
-    // CraftBukkit - send passenger updates to the entity itself as well
-    @Redirect(method = "sendChanges", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerEntity$Synchronizer;sendToTrackingPlayers(Lnet/minecraft/network/protocol/Packet;)V"))
+    // CraftBukkit - ordinal 0 in sendChanges is the ClientboundSetPassengersPacket call;
+    // only that packet must reach the rider itself, vanilla sends every other tracking
+    // packet to other players only (forwarding motion re-applies client-predicted jump impulse).
+    @Redirect(method = "sendChanges", at = @At(value = "INVOKE", ordinal = 0, target = "Lnet/minecraft/server/level/ServerEntity$Synchronizer;sendToTrackingPlayers(Lnet/minecraft/network/protocol/Packet;)V"))
     private void silkard$sendPassengers(ServerEntity.Synchronizer synchronizer, Packet<? super net.minecraft.network.protocol.game.ClientGamePacketListener> packet) {
-        synchronizer.sendToTrackingPlayers(packet);
-        if (this.entity instanceof ServerPlayer player) {
-            player.connection.send(packet);
-        }
+        synchronizer.sendToTrackingPlayersAndSelf(packet);
     }
 
     // CraftBukkit - only update map holders that actually track the entity
