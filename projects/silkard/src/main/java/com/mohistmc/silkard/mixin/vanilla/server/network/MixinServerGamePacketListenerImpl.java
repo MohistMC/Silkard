@@ -226,10 +226,12 @@ public class MixinServerGamePacketListenerImpl implements ContextServerGamePacke
         this.internalTeleport(dest.getX(), dest.getY(), dest.getZ(), dest.getYaw(), dest.getPitch());
     }
 
+    @Unique
     private void internalTeleport(double x, double y, double z, float yRot, float xRot) {
         this.internalTeleport(new net.minecraft.world.entity.PositionMoveRotation(new net.minecraft.world.phys.Vec3(x, y, z), net.minecraft.world.phys.Vec3.ZERO, yRot, xRot), Collections.emptySet());
     }
 
+    @Unique
     public void internalTeleport(net.minecraft.world.entity.PositionMoveRotation destination, java.util.Set<net.minecraft.world.entity.Relative> relatives) {
         if (Float.isNaN(destination.yRot())) {
             destination = new net.minecraft.world.entity.PositionMoveRotation(destination.position(), destination.deltaMovement(), 0, destination.xRot());
@@ -261,6 +263,10 @@ public class MixinServerGamePacketListenerImpl implements ContextServerGamePacke
         this.teleport(x, y, z, yRot, xRot, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.UNKNOWN);
     }
 
+    /**
+     * @author
+     * @reason
+     */
     @Overwrite
     public void teleport(net.minecraft.world.entity.PositionMoveRotation destination, java.util.Set<net.minecraft.world.entity.Relative> relatives) {
         this.teleport(destination, relatives, org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.UNKNOWN);
@@ -281,7 +287,7 @@ public class MixinServerGamePacketListenerImpl implements ContextServerGamePacke
     // CraftBukkit end
 
     // CraftBukkit start - PlayerMoveEvent
-    @Inject(method = "handlePlayerPositionChange", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;absSnapTo(DDDFF)V"))
+    @Inject(method = "handlePlayerPositionChange", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;absSnapTo(DDDFF)V"), cancellable = true)
     private void silkard$playerMoveEvent(double requestedX, double requestedY, double requestedZ, float requestedYRot, float requestedXRot, boolean isOnGround, boolean horizontalCollision, CallbackInfo ci) {
         this.player.absSnapTo(this.silkard$lastPosX, this.silkard$lastPosY, this.silkard$lastPosZ, this.silkard$lastYaw, this.silkard$lastPitch);
 
