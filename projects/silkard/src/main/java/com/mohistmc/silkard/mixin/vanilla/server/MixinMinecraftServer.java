@@ -779,6 +779,9 @@ public abstract class MixinMinecraftServer extends net.minecraft.util.thread.Ree
         this.server.enablePlugins(org.bukkit.plugin.PluginLoadOrder.POSTWORLD);
         this.server.getPluginManager().callEvent(new ServerLoadEvent(ServerLoadEvent.LoadType.STARTUP));
         ((com.mohistmc.silkard.injected.server.network.ContextServerConnectionListener) this.connection).acceptConnections(); // CraftBukkit
+        // CraftBukkit - the server wide clock manager keeps the overworld clock for the remaining vanilla call paths
+        ((com.mohistmc.silkard.injected.world.clock.ContextServerClockManager) ((MinecraftServer) (Object) this).clockManager())
+                .silkard$init(((MinecraftServer) (Object) this).overworld());
     }
     // CraftBukkit end
 

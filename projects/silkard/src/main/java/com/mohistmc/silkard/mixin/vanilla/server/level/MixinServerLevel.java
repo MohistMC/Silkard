@@ -144,6 +144,12 @@ public abstract class MixinServerLevel implements ContextServerLevel {
         }
         cir.setReturnValue(this.clockManager);
     }
+
+    // CraftBukkit - waking up must use the clock manager of this level, not the server wide one
+    @Redirect(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;clockManager()Lnet/minecraft/world/clock/ServerClockManager;"))
+    private ServerClockManager silkard$tickClockManager(MinecraftServer server) {
+        return ((ServerLevel) (Object) this).clockManager();
+    }
     // CraftBukkit end
 
     public void setWeatherParameters(int clearTime, int rainTime, boolean raining, boolean thundering) {
