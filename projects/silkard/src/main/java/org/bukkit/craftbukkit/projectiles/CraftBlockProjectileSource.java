@@ -3,7 +3,9 @@ package org.bukkit.craftbukkit.projectiles;
 import com.google.common.base.Preconditions;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Position;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.dispenser.BlockSource;
+import net.minecraft.core.dispenser.ShootProjectileDispenseBehavior;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -26,6 +28,7 @@ import org.bukkit.entity.Egg;
 import org.bukkit.entity.EnderPearl;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Firework;
+import org.bukkit.entity.IceBall;
 import org.bukkit.entity.LargeFireball;
 import org.bukkit.entity.LingeringPotion;
 import org.bukkit.entity.Projectile;
@@ -67,6 +70,8 @@ public class CraftBlockProjectileSource implements BlockProjectileSource {
 
         if (Snowball.class.isAssignableFrom(projectile)) {
             item = Items.SNOWBALL;
+        } else if (IceBall.class.isAssignableFrom(projectile)) {
+            item = Items.ICE_BALL;
         } else if (Egg.class.isAssignableFrom(projectile)) {
             item = Items.EGG;
         } else if (EnderPearl.class.isAssignableFrom(projectile)) {
@@ -101,9 +106,9 @@ public class CraftBlockProjectileSource implements BlockProjectileSource {
 
         ItemStack itemstack = new ItemStack(item);
         ProjectileItem projectileItem = (ProjectileItem) item;
-        ProjectileItem.DispenseConfig dispenseConfig = projectileItem.createDispenseConfig();
+        ShootProjectileDispenseBehavior dispenseConfig = (ShootProjectileDispenseBehavior) itemstack.get(DataComponents.DISPENSE_BEHAVIOR).value().getFirst();
 
-        Position position = dispenseConfig.positionFunction().getDispensePosition(blocksource, direction);
+        Position position = DispenserBlock.getDispensePosition(blocksource, dispenseConfig.scale(), dispenseConfig.offset());
         net.minecraft.world.entity.projectile.Projectile launch = projectileItem.asProjectile(level, position, itemstack, direction);
 
         if (Fireball.class.isAssignableFrom(projectile)) {

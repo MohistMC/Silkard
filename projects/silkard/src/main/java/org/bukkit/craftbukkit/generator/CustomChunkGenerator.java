@@ -2,23 +2,21 @@ package org.bukkit.craftbukkit.generator;
 
 import com.google.common.base.Preconditions;
 import com.mojang.serialization.MapCodec;
-import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -28,6 +26,7 @@ import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.world.level.levelgen.NoiseColumn;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.blending.Blender;
@@ -73,7 +72,7 @@ public class CustomChunkGenerator extends InternalChunkGenerator {
 
         @Override
         public Biome getBiome(int x, int y, int z) {
-            return CraftBiome.minecraftHolderToBukkit(biome.getNoiseBiome(x >> 2, y >> 2, z >> 2));
+            return CraftBiome.minecraftHolderToBukkit(biome.getBiome(x >> 2, y >> 2, z >> 2));
         }
 
         @Override
@@ -115,18 +114,20 @@ public class CustomChunkGenerator extends InternalChunkGenerator {
     }
 
     @Override
-    public void createStructures(RegistryAccess registryaccess, ChunkGeneratorStructureState chunkgeneratorstructurestate, StructureManager structuremanager, ChunkAccess chunkaccess, StructureTemplateManager structuretemplatemanager, ResourceKey<Level> resourcekey) {
+    public CompletableFuture<ChunkAccess> createStructures(HolderGetter.Provider registryAccess, ChunkGeneratorStructureState state, StructureManager structureManager, ChunkAccess centerChunk, StructureTemplateManager structureTemplateManager, ResourceKey<Level> level) {
         WorldgenRandom random = getSeededRandom();
-        int x = chunkaccess.getPos().x();
-        int z = chunkaccess.getPos().z();
+        int x = centerChunk.getPos().x();
+        int z = centerChunk.getPos().z();
 
         random.setSeed(Mth.getSeed(x, "should-structures".hashCode(), z) ^ world.getSeed());
         if (generator.shouldGenerateStructures(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z)) {
-            super.createStructures(registryaccess, chunkgeneratorstructurestate, structuremanager, chunkaccess, structuretemplatemanager, resourcekey);
+            return super.createStructures(registryAccess, state, structureManager, centerChunk, structureTemplateManager, level);
         }
+
+        return CompletableFuture.completedFuture(centerChunk);
     }
 
-    public void buildSurface(StructureManager structuremanager, RandomState randomstate, ChunkAccess chunkaccess, BiomeManager biomeManager, Blender blender, Set<Holder<net.minecraft.world.level.biome.Biome>> possibleBiomes) {
+    public void buildSurface(StructureManager structuremanager, RandomState randomstate, ChunkAccess chunkaccess, Blender blender, Set<Holder<net.minecraft.world.level.biome.Biome>> possibleBiomes) {
         WorldgenRandom random = getSeededRandom();
         int x = chunkaccess.getPos().x();
         int z = chunkaccess.getPos().z();
@@ -198,7 +199,7 @@ public class CustomChunkGenerator extends InternalChunkGenerator {
             for (int biomeX = 0; biomeX < 4; biomeX++) {
                 for (int biomeY = 0; biomeY < 4; biomeY++) {
                     for (int biomeZ = 0; biomeZ < 4; biomeZ++) {
-                        section.setBiome(biomeX, biomeY, biomeZ, oldSection.getNoiseBiome(biomeX, biomeY, biomeZ));
+                        section.setBiome(biomeX, biomeY, biomeZ, oldSection.getBiome(biomeX, biomeY, biomeZ));
                     }
                 }
             }
@@ -221,7 +222,7 @@ public class CustomChunkGenerator extends InternalChunkGenerator {
         }
     }
 
-    public void applyCarvers(WorldGenRegion worldgenregion, RandomState randomstate, BiomeManager biomemanager, StructureManager structuremanager, ChunkAccess chunkaccess, Blender blender) {
+    public void applyCarvers(WorldGenRegion worldgenregion, RandomState randomstate, StructureManager structuremanager, ChunkAccess chunkaccess, Blender blender) {
         WorldgenRandom random = getSeededRandom();
         int x = chunkaccess.getPos().x();
         int z = chunkaccess.getPos().z();
@@ -241,15 +242,15 @@ public class CustomChunkGenerator extends InternalChunkGenerator {
     }
 
     @Override
-    public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunkaccess, Blender blender, RandomState randomstate, StructureManager structuremanager, BiomeManager biomeManager, WorldGenRegion carverBiomeRegion, Set<Holder<net.minecraft.world.level.biome.Biome>> possibleBiomes) {
+    public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState randomState, StructureManager structureManager, WorldGenRegion carverBiomeRegion, Set<Holder<net.minecraft.world.level.biome.Biome>> possibleBiomes) {
         CompletableFuture<ChunkAccess> future = null;
         WorldgenRandom random = getSeededRandom();
-        int x = chunkaccess.getPos().x();
-        int z = chunkaccess.getPos().z();
+        int x = chunk.getPos().x();
+        int z = chunk.getPos().z();
 
         random.setSeed(Mth.getSeed(x, "should-surface".hashCode(), z) ^ world.getSeed());
         if (generator.shouldGenerateSurface(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z)) {
-            future = delegate.buildTerrain(chunkaccess, blender, randomstate, structuremanager, biomeManager, carverBiomeRegion, possibleBiomes);
+            future = delegate.buildTerrain(chunk, blender, randomState, structureManager, carverBiomeRegion, possibleBiomes);
         }
 
         java.util.function.Function<ChunkAccess, ChunkAccess> function = (chunkaccess1) -> {
@@ -259,31 +260,31 @@ public class CustomChunkGenerator extends InternalChunkGenerator {
             generator.generateNoise(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z, chunkData);
             chunkData.breakLink();
 
-            buildSurface(structuremanager, randomstate, chunkaccess, biomeManager, blender, possibleBiomes);
-            applyCarvers(carverBiomeRegion, randomstate, biomeManager, structuremanager, chunkaccess, blender);
+            buildSurface(structureManager, randomState, chunkaccess1, blender, possibleBiomes);
+            applyCarvers(carverBiomeRegion, randomState, structureManager, chunkaccess1, blender);
 
             return chunkaccess1;
         };
 
-        return future == null ? CompletableFuture.supplyAsync(() -> function.apply(chunkaccess), net.minecraft.util.Util.backgroundExecutor()) : future.thenApply(function);
+        return future == null ? CompletableFuture.supplyAsync(() -> function.apply(chunk), net.minecraft.util.Util.backgroundExecutor()) : future.thenApply(function);
     }
 
     @Override
-    public int getBaseHeight(int i, int j, Heightmap.Types heightmap_type, LevelHeightAccessor levelheightaccessor, RandomState randomstate) {
+    public int getFirstFreeHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor heightAccessor, RandomState randomState) {
         if (implementBaseHeight) {
             try {
                 WorldgenRandom random = getSeededRandom();
-                int xChunk = i >> 4;
-                int zChunk = j >> 4;
+                int xChunk = x >> 4;
+                int zChunk = z >> 4;
                 random.setSeed((long) xChunk * 341873128712L + (long) zChunk * 132897987541L);
 
-                return generator.getBaseHeight(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), i, j, CraftHeightMap.fromNMS(heightmap_type));
+                return generator.getBaseHeight(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z, CraftHeightMap.fromNMS(type));
             } catch (UnsupportedOperationException exception) {
                 implementBaseHeight = false;
             }
         }
 
-        return delegate.getBaseHeight(i, j, heightmap_type, levelheightaccessor, randomstate);
+        return delegate.getFirstFreeHeight(x, z, type, heightAccessor, randomState);
     }
 
     @Override
@@ -297,8 +298,8 @@ public class CustomChunkGenerator extends InternalChunkGenerator {
     }
 
     @Override
-    public void addDebugScreenInfo(List<String> list, RandomState randomstate, BlockPos blockpos, SamplerContext samplercontext) {
-        delegate.addDebugScreenInfo(list, randomstate, blockpos, samplercontext);
+    public void addDebugScreenInfo(BiConsumer<String, String> addFact, RandomState randomState, BlockPos feetPos, SamplerContext samplerContext) {
+        delegate.addDebugScreenInfo(addFact, randomState, feetPos, samplerContext);
     }
 
     @Override

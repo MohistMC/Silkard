@@ -169,7 +169,7 @@ public class CraftStructureManager implements StructureManager {
 
     @Override
     public Structure createStructure() {
-        return new CraftStructure(new StructureTemplate(), registry);
+        return new CraftStructure(StructureTemplate.EMPTY, registry);
     }
 
     private Identifier createAndValidateMinecraftStructureKey(NamespacedKey structureKey) {

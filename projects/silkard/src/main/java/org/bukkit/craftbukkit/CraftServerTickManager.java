@@ -49,7 +49,7 @@ final class CraftServerTickManager implements ServerTickManager {
     public void setFrozen(final boolean frozen) {
         if (frozen) {
             if (manager.isSprinting()) {
-                manager.stopSprinting();
+                manager.stopSprinting(null);
             }
 
             if (manager.isSteppingForward()) {
@@ -77,7 +77,7 @@ final class CraftServerTickManager implements ServerTickManager {
 
     @Override
     public boolean stopSprinting() {
-        return manager.stopSprinting();
+        return manager.stopSprinting(null);
     }
 
     @Override

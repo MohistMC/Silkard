@@ -11,7 +11,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.PlaceOnWaterBlockItem;
+import net.minecraft.world.item.PlaceOnFluidBlockItem;
 import net.minecraft.world.item.SolidBucketItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
@@ -42,7 +42,7 @@ public class MixinBlockItem {
     // CraftBukkit - special case for water lilies and snow buckets
     @Inject(method = "place", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/BlockItem;getPlacementState(Lnet/minecraft/world/item/context/BlockPlaceContext;)Lnet/minecraft/world/level/block/state/BlockState;"))
     private void silkard$recordReplaced(BlockPlaceContext placeContext, CallbackInfoReturnable<InteractionResult> cir, @Local(ordinal = 1) BlockPlaceContext updatedPlaceContext) {
-        if ((Object) this instanceof PlaceOnWaterBlockItem || (Object) this instanceof SolidBucketItem) {
+        if ((Object) this instanceof PlaceOnFluidBlockItem || (Object) this instanceof SolidBucketItem) {
             this.silkard$replacedBlockState = CraftBlockStates.getBlockState(updatedPlaceContext.getLevel(), updatedPlaceContext.getClickedPos());
         } else {
             this.silkard$replacedBlockState = null;
@@ -77,8 +77,8 @@ public class MixinBlockItem {
     }
 
     // CraftBukkit - block place sound handled by BlockPlaceEvent
-    @Redirect(method = "place", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/core/BlockPos;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
-    private void silkard$skipPlaceSound(Level level, Entity entity, BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch) {
+    @Redirect(method = "place", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Holder;Lnet/minecraft/sounds/SoundSource;FF)V"))
+    private void silkard$skipPlaceSound(Level level, Entity entity, BlockPos pos, net.minecraft.core.Holder<SoundEvent> sound, SoundSource source, float volume, float pitch) {
     }
 
     @Inject(method = "place", at = @At("RETURN"))

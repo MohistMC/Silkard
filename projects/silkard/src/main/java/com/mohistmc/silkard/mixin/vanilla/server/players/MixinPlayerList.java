@@ -624,7 +624,7 @@ public abstract class MixinPlayerList implements ContextPlayerList {
      * @reason CraftBukkit - custom shutdown message
      */
     @Overwrite
-    public void removeAll() {
+    public void removeAllForShutdown() {
         for (ServerPlayer player : this.players) {
             player.connection.disconnect(CraftChatMessage.fromStringOrEmpty(((ContextMinecraftServer) this.server).silkard$server().getShutdownMessage()));
         }

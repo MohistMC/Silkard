@@ -62,6 +62,10 @@ public interface MenuType extends Keyed, RegistryAware {
      */
     MenuType.Typed<CrafterView, LocationInventoryViewBuilder<CrafterView>> CRAFTER_3X3 = get("crafter_3x3");
     /**
+     * A MenuType which represents a jukebox
+     */
+    MenuType.Typed<InventoryView, LocationInventoryViewBuilder<InventoryView>> JUKEBOX = get("jukebox");
+    /**
      * A MenuType which represents an anvil.
      */
     MenuType.Typed<AnvilView, LocationInventoryViewBuilder<AnvilView>> ANVIL = get("anvil");

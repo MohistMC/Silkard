@@ -30,6 +30,7 @@ public interface JukeboxSong extends Keyed, Translatable, RegistryAware {
     public static final JukeboxSong TEARS = get("tears");
     public static final JukeboxSong LAVA_CHICKEN = get("lava_chicken");
     public static final JukeboxSong BOUNCE = get("bounce");
+    public static final JukeboxSong FLURRY = get("flurry");
 
     @NotNull
     private static JukeboxSong get(@NotNull String key) {

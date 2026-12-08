@@ -20,7 +20,7 @@ public abstract class MixinEntityArgument implements ContextEntityArgument {
 
     @Shadow
     @Final
-    private boolean single;
+    private boolean singleResult;
 
     @Shadow
     @Final
@@ -40,7 +40,7 @@ public abstract class MixinEntityArgument implements ContextEntityArgument {
         int start = 0;
         EntitySelectorParser parser = new EntitySelectorParser(reader, allowSelectors);
         EntitySelector entityselector = ((com.mohistmc.silkard.injected.commands.arguments.selector.ContextEntitySelectorParser) parser).parse(overridePermissions); // CraftBukkit
-        if (entityselector.getMaxResults() > 1 && this.single) {
+        if (entityselector.getMaxResults() > 1 && this.singleResult) {
             if (this.playersOnly) {
                 reader.setCursor(0);
                 throw EntityArgument.ERROR_NOT_SINGLE_PLAYER.createWithContext(reader);

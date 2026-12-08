@@ -5,12 +5,12 @@ import java.util.Map;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
 import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
+import net.minecraft.CrashReportUtil;
 import net.minecraft.ReportedException;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
@@ -75,7 +75,7 @@ public abstract class MixinChunkAccess implements LightChunk, StructureAccess, B
         try {
             int l = QuartPos.fromBlock(this.getMinY());
             int i1 = l + QuartPos.fromBlock(this.getHeight()) - 1;
-            int j1 = Mth.clamp(j, l, i1);
+            int j1 = Math.clamp(j, l, i1);
             int k1 = this.getSectionIndex(QuartPos.toBlock(j1));
 
             this.sections[k1].setBiome(i & 3, j1 & 3, k & 3, biome);
@@ -84,7 +84,7 @@ public abstract class MixinChunkAccess implements LightChunk, StructureAccess, B
             CrashReportCategory crashreportcategory = crashreport.addCategory("Biome being set");
 
             crashreportcategory.setDetail("Location", () -> {
-                return CrashReportCategory.formatLocation(this, i, j, k);
+                return CrashReportUtil.formatLocation(this, i, j, k);
             });
             throw new ReportedException(crashreport);
         }

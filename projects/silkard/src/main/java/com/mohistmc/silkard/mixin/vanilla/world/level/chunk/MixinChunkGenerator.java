@@ -70,9 +70,10 @@ public abstract class MixinChunkGenerator implements ContextChunkGenerator {
     }
 
     // CraftBukkit - AsyncStructureSpawnEvent
-    @WrapWithCondition(method = "tryGenerateStructure", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/StructureManager;setStartForStructure(Lnet/minecraft/world/level/levelgen/structure/Structure;Lnet/minecraft/world/level/levelgen/structure/StructureStart;Lnet/minecraft/world/level/chunk/StructureAccess;)V"))
+    @WrapWithCondition(method = "lambda$createStructuresForSets$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/StructureManager;setStartForStructure(Lnet/minecraft/world/level/levelgen/structure/Structure;Lnet/minecraft/world/level/levelgen/structure/StructureStart;Lnet/minecraft/world/level/chunk/StructureAccess;)V"))
     private static boolean silkard$structureSpawn(StructureManager structureManager, Structure structure, StructureStart structureStart, StructureAccess access,
-                                                  @Local(argsOnly = true) ChunkPos sourceChunkPos) {
+                                                  @Local(argsOnly = true) ChunkAccess centerChunk) {
+        ChunkPos sourceChunkPos = centerChunk.getPos();
         net.minecraft.world.level.levelgen.structure.BoundingBox box = structureStart.getBoundingBox();
         AsyncStructureSpawnEvent event = new AsyncStructureSpawnEvent(
                 structureManager.level.getMinecraftWorld().getWorld(),

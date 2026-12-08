@@ -10,12 +10,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -76,6 +76,7 @@ import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Firework;
 import org.bukkit.entity.FishHook;
 import org.bukkit.entity.HumanEntity;
+import org.bukkit.entity.IceBall;
 import org.bukkit.entity.LingeringPotion;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.LlamaSpit;
@@ -468,6 +469,9 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         if (Snowball.class.isAssignableFrom(projectile)) {
             launch = new net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball(level, getHandle(), new net.minecraft.world.item.ItemStack(Items.SNOWBALL));
             ((ThrowableProjectile) launch).shootFromRotation(getHandle(), getHandle().getXRot(), getHandle().getYRot(), 0.0F, 1.5F, 1.0F); // ItemSnowball
+        } else if (IceBall.class.isAssignableFrom(projectile)) {
+            launch = new net.minecraft.world.entity.projectile.throwableitemprojectile.IceBall(level, getHandle(), new net.minecraft.world.item.ItemStack(Items.ICE_BALL));
+            ((ThrowableProjectile) launch).shootFromRotation(getHandle(), getHandle().getXRot(), getHandle().getYRot(), 0.0F, 1.5F, 1.0F); // ItemSnowball
         } else if (Egg.class.isAssignableFrom(projectile)) {
             launch = new ThrownEgg(level, getHandle(), new net.minecraft.world.item.ItemStack(Items.EGG));
             ((ThrowableProjectile) launch).shootFromRotation(getHandle(), getHandle().getXRot(), getHandle().getYRot(), 0.0F, 1.5F, 1.0F); // ItemEgg
@@ -809,17 +813,19 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
 
         net.minecraft.world.item.ItemStack nms = CraftItemStack.asNMSCopy(itemStack);
         Consumable consumable = nms.get(DataComponents.CONSUMABLE);
-        SoundEvent soundevent = SoundEvents.GENERIC_DRINK.value();
+        Optional<Holder<SoundEvent>> soundevent = Optional.empty();
 
         if (consumable != null) {
-            if (getHandle() instanceof Consumable.OverrideConsumeSound consumable_b) {
-                soundevent = consumable_b.getConsumeSound(nms);
+            Optional<Holder<SoundEvent>> optional = getHandle().getConsumeSoundOverride(nms);
+
+            if (optional.isPresent()) {
+                soundevent = optional;
             } else {
-                soundevent = (SoundEvent) consumable.sound().value();
+                soundevent = consumable.sound();
             }
         }
 
-        return CraftSound.minecraftToBukkit(soundevent);
+        return soundevent.map(CraftSound::minecraftHolderToBukkit).orElse(Sound.ENTITY_GENERIC_DRINK);
     }
 
     @Override

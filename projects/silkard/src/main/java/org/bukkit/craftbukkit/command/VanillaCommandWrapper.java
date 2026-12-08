@@ -2,13 +2,14 @@ package org.bukkit.craftbukkit.command;
 
 import com.google.common.base.Joiner;
 import com.google.common.base.Preconditions;
-import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.tree.CommandNode;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.ServerPlayerSuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.vehicle.minecart.MinecartCommandBlock;
 import net.minecraft.world.level.BaseCommandBlock;
@@ -52,15 +53,20 @@ public final class VanillaCommandWrapper extends BukkitCommand {
         Preconditions.checkArgument(args != null, "Arguments cannot be null");
         Preconditions.checkArgument(alias != null, "Alias cannot be null");
 
-        CommandSourceStack icommandlistener = getListener(sender);
-        ParseResults<CommandSourceStack> parsed = dispatcher.getDispatcher().parse(toDispatcher(args, getName()), icommandlistener);
-
         List<String> results = new ArrayList<>();
-        dispatcher.getDispatcher().getCompletionSuggestions(parsed).thenAccept((suggestions) -> {
+        dispatcher.suggestionBox().parse(toDispatcher(args, getName()), getSuggestionContext(sender)).computeSuggestions().thenAccept((suggestions) -> {
             suggestions.getList().forEach((s) -> results.add(s.getText()));
         });
 
         return results;
+    }
+
+    public static SuggestionContext getSuggestionContext(CommandSender sender) {
+        if (sender instanceof CraftPlayer player) {
+            return new ServerPlayerSuggestionContext(player.getHandle());
+        }
+
+        return new GenericSuggestionContext(getListener(sender));
     }
 
     public static CommandSourceStack getListener(CommandSender sender) {

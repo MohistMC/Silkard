@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.function.BiFunction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.BubbleColumnUpParticleOptions;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -20,6 +21,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.particles.SpellParticleOption;
 import net.minecraft.core.particles.TrailParticleOption;
 import net.minecraft.core.particles.VibrationParticleOption;
+import net.minecraft.core.particles.WaterCurrentDownParticleOptions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.gameevent.BlockPositionSource;
@@ -229,6 +231,20 @@ public abstract class CraftParticle<D> implements Keyed {
                 }
             };
 
+            BiFunction<NamespacedKey, net.minecraft.core.particles.ParticleType<?>, CraftParticle<?>> currentDownFunction = (name, particletype) -> new CraftParticle<>(name, particletype, Float.class) {
+                @Override
+                public ParticleOptions createParticleParam(Float data) {
+                    return new WaterCurrentDownParticleOptions(data);
+                }
+            };
+
+            BiFunction<NamespacedKey, net.minecraft.core.particles.ParticleType<?>, CraftParticle<?>> bubbleColumnUpFunction = (name, particletype) -> new CraftParticle<>(name, particletype, Float.class) {
+                @Override
+                public ParticleOptions createParticleParam(Float data) {
+                    return new BubbleColumnUpParticleOptions(data);
+                }
+            };
+
             add("dust", dustOptionsFunction);
             add("item", itemStackFunction);
             add("block", blockDataFunction);
@@ -251,6 +267,8 @@ public abstract class CraftParticle<D> implements Keyed {
             add("geyser_base", geyserBaseFunction);
             add("geyser_poof", geyserBaseFunction);
             add("geyser_plume", gesyerFunction);
+            add("current_down", currentDownFunction);
+            add("bubble_column_up", bubbleColumnUpFunction);
         }
 
         private static void add(String name, BiFunction<NamespacedKey, net.minecraft.core.particles.ParticleType<?>, CraftParticle<?>> function) {

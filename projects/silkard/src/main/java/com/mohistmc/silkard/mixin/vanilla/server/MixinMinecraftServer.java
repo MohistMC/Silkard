@@ -5,7 +5,10 @@ import com.mohistmc.silkard.bukkit.MainHook;
 import com.mohistmc.silkard.injected.server.ContextMinecraftServer;
 import io.izzel.arclight.mixin.TransformAccess;
 import joptsimple.OptionSet;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mohistmc.silkard.mixin.vanilla.commands.MixinCommands;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.WorldLoader;
@@ -742,13 +745,13 @@ public abstract class MixinMinecraftServer extends net.minecraft.util.thread.Ree
                 this.worldData = worlddata;
                 this.worldData.setGameType(((DedicatedServer) (Object) this).getProperties().gameMode.get()); // From DedicatedServer.init
 
-                world = new ServerLevel((MinecraftServer) (Object) this, this.executor, worldSession, worlddata, worldKey, levelstem, flag, j, list, true);
+                world = new ServerLevel((MinecraftServer) (Object) this, this.executor, worldSession, worlddata, worldKey, levelstem, list, true);
                 this.scoreboard.load(((ScoreboardSaveData) dimensiondatastorage.computeIfAbsent(ScoreboardSaveData.TYPE)).getData());
                 this.server.scoreboardManager = new org.bukkit.craftbukkit.scoreboard.CraftScoreboardManager((MinecraftServer) (Object) this, world.getScoreboard());
                 this.commandStorage = new CommandStorage(dimensiondatastorage);
                 this.stopwatches = (Stopwatches) dimensiondatastorage.computeIfAbsent(Stopwatches.TYPE);
             } else {
-                world = new ServerLevel((MinecraftServer) (Object) this, this.executor, worldSession, worlddata, worldKey, levelstem, flag, j, com.google.common.collect.ImmutableList.of(), true);
+                world = new ServerLevel((MinecraftServer) (Object) this, this.executor, worldSession, worlddata, worldKey, levelstem, com.google.common.collect.ImmutableList.of(), true);
             }
 
             // CraftBukkit - bind the per-dimension storage access + dimension key so getTypeKey()/save access don't NPE
@@ -832,7 +835,7 @@ public abstract class MixinMinecraftServer extends net.minecraft.util.thread.Ree
         if (this.playerList != null) {
             silkard$LOGGER.info("Saving players");
             this.playerList.saveAll();
-            this.playerList.removeAll();
+            this.playerList.removeAllForShutdown();
             try { Thread.sleep(100); } catch (InterruptedException ex) {} // CraftBukkit - SPIGOT-625 - give server at least a chance to send packets
         }
 
@@ -1060,13 +1063,14 @@ public abstract class MixinMinecraftServer extends net.minecraft.util.thread.Ree
     // CraftBukkit - ctor TAIL: options/worldLoader/vanillaCommandDispatcher/terminal/shutdown hook
     // (CB MinecraftServer.patch ctor hunk 的等价；silkard 经 MixinMain 槽位或 silkard$configure 供值)
     @Inject(method = "<init>", at = @At("TAIL"))
-    private void silkard$bukkitServerInit(Thread serverThread, net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess levelStorageSource, net.minecraft.server.packs.repository.PackRepository packRepository, net.minecraft.server.WorldStem worldStem, java.util.Optional<net.minecraft.world.level.gamerules.GameRules> gameRules, java.net.Proxy proxy, com.mojang.datafixers.DataFixer fixerUpper, net.minecraft.server.Services services, net.minecraft.server.level.progress.LevelLoadListener levelLoadListener, boolean propagatesCrashes, net.minecraft.server.notifications.NotificationManager notificationManager, CallbackInfo ci) {
+    private void silkard$bukkitServerInit(Thread serverThread, net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess levelStorageSource, net.minecraft.server.packs.repository.PackRepository packRepository, net.minecraft.server.WorldStem worldStem, java.util.Optional<net.minecraft.world.level.gamerules.GameRules> gameRules, java.net.Proxy proxy, com.mojang.datafixers.DataFixer fixerUpper, net.minecraft.server.Services services, net.minecraft.server.level.progress.LevelLoadListener levelLoadListener, boolean propagatesCrashes, net.minecraft.server.notifications.NotificationManager notificationManager, long minRekeyTimeMs, CallbackInfo ci) {
         // CraftBukkit start
         this.options = MainHook.options(); // CraftBukkit - from Main capture
         this.worldLoader = MainHook.worldLoader(); // CraftBukkit - from Main capture
         if (worldStem != null) {
             this.vanillaCommandDispatcher = worldStem.dataPackResources().getCommands(); // CraftBukkit
-            com.mohistmc.silkard.commands.SilkardCommands.registerVanilla(this.vanillaCommandDispatcher.getDispatcher());
+            CommandDispatcher<CommandSourceStack> vanillaDispatcher = (CommandDispatcher<CommandSourceStack>) ((MixinCommands.CommandBoxAccessor) this.vanillaCommandDispatcher.suggestionBox()).silkard$dispatcher();
+            com.mohistmc.silkard.commands.SilkardCommands.registerVanilla(vanillaDispatcher);
         }
         // CraftBukkit start - reuse TerminalConsoleAppender's terminal; a second JLine terminal breaks console input
         this.terminal = net.minecrell.terminalconsole.TerminalConsoleAppender.getTerminal();

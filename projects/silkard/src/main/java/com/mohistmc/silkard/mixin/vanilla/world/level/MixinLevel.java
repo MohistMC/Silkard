@@ -231,8 +231,8 @@ public abstract class MixinLevel implements ContextLevel {
     }
 
     // CraftBukkit start - capture tree generation
-    @Inject(method = "<init>(Lnet/minecraft/world/level/storage/WritableLevelData;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/core/Holder;ZZJI)V", at = @At("TAIL"))
-    private void silkard$initSpigotConfig(net.minecraft.world.level.storage.WritableLevelData levelData, ResourceKey<Level> dimension, net.minecraft.core.RegistryAccess registryAccess, net.minecraft.core.Holder<net.minecraft.world.level.dimension.DimensionType> dimensionType, boolean isClientSide, boolean isDebug, long biomeZoomSeed, int maxChainedNeighborUpdates, CallbackInfo ci) {
+    @Inject(method = "<init>(Lnet/minecraft/world/level/storage/WritableLevelData;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/core/Holder;ZI)V", at = @At("TAIL"))
+    private void silkard$initSpigotConfig(net.minecraft.world.level.storage.WritableLevelData levelData, ResourceKey<Level> dimension, net.minecraft.core.RegistryAccess registryAccess, net.minecraft.core.Holder<net.minecraft.world.level.dimension.DimensionType> dimensionType, boolean isClientSide, int maxChainedNeighborUpdates, CallbackInfo ci) {
         String worldName = levelData instanceof net.minecraft.world.level.storage.PrimaryLevelData primaryLevelData ? primaryLevelData.getLevelName() : dimension.identifier().toString();
         this.spigotConfig = new org.spigotmc.SpigotWorldConfig(worldName);
         this.tileLimiter = new org.spigotmc.TickLimiter(this.spigotConfig.tileMaxTickTime);
@@ -262,7 +262,7 @@ public abstract class MixinLevel implements ContextLevel {
         this.tickingBlockEntities = false;
     }
 
-    @Inject(method = "<init>(Lnet/minecraft/world/level/storage/WritableLevelData;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/core/Holder;ZZJI)V", at = @At("TAIL"))
+    @Inject(method = "<init>(Lnet/minecraft/world/level/storage/WritableLevelData;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/core/Holder;ZI)V", at = @At("TAIL"))
     private void silkard$initTicksPerSpawn(CallbackInfo ci) {
         for (SpawnCategory spawnCategory : SpawnCategory.values()) {
             if (CraftSpawnCategory.isValidForLimits(spawnCategory)) {

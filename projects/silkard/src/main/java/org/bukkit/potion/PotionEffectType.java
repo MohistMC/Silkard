@@ -226,6 +226,11 @@ public abstract class PotionEffectType implements Keyed, Translatable, RegistryA
      */
     public static final PotionEffectType BREATH_OF_THE_NAUTILUS = getPotionEffectType(40, "breath_of_the_nautilus");
 
+    /**
+     * Freezes for a period.
+     */
+    public static final PotionEffectType FREEZING = getPotionEffectType(41, "freezing");
+
     @NotNull
     private static PotionEffectType getPotionEffectType(int typeId, @NotNull String key) {
         PotionEffectType potionEffectType = Registry.EFFECT.getOrThrow(NamespacedKey.minecraft(key));

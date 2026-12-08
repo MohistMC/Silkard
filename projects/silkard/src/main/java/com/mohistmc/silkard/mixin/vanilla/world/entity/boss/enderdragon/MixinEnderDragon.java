@@ -130,7 +130,7 @@ public abstract class MixinEnderDragon implements ContextLivingEntity {
                     BlockEntity blockentity = blockstate.hasBlockEntity() ? level.getBlockEntity(blockpos) : null;
                     LootParams.Builder builder = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(blockpos)).withParameter(LootContextParams.TOOL, ItemStack.EMPTY).withParameter(LootContextParams.EXPLOSION_RADIUS, 1.0F / event.getYield()).withOptionalParameter(LootContextParams.BLOCK_ENTITY, blockentity);
                     blockstate.getDrops(builder).forEach(stack -> Block.popResource(level, blockpos, stack));
-                    blockstate.spawnAfterBreak(level, blockpos, ItemStack.EMPTY, false);
+                    blockstate.spawnAfterBreak(level, blockpos, ItemStack.EMPTY, false, null);
                 }
                 nmsBlock.wasExploded(level, blockpos, this.silkard$explosionSource);
                 level.removeBlock(blockpos, false);

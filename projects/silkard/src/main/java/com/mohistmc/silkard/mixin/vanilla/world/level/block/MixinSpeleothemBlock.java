@@ -1,19 +1,20 @@
 package com.mohistmc.silkard.mixin.vanilla.world.level.block;
 
 import com.llamalad7.mixinextras.sugar.Local;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageSources;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SpeleothemBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SpeleothemThickness;
-import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import org.bukkit.craftbukkit.event.CraftEventFactory;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,43 +26,53 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * @author Mgazul
- * @date 2026/10/31
+ * @date 2026/12/9
  */
 @Mixin(SpeleothemBlock.class)
 public class MixinSpeleothemBlock {
 
-    // CraftBukkit start - EntityChangeBlockEvent
-    @Inject(method = "onProjectileHit", at = @At("HEAD"), cancellable = true)
-    private void silkard$projectileBreak(Level level, BlockState state, BlockHitResult hitResult, Projectile projectile, CallbackInfo ci) {
-        if (level instanceof ServerLevel serverLevel
-                && projectile.mayInteract(serverLevel, hitResult.getBlockPos())
-                && projectile.mayBreak(serverLevel, hitResult.getBlockPos())
-                && projectile instanceof ThrownTrident
-                && projectile.getDeltaMovement().length() > 0.6D
-                && !CraftEventFactory.callEntityChangeBlockEvent(projectile, hitResult.getBlockPos(), Blocks.AIR.defaultBlockState())) {
+    @Unique
+    private static final ThreadLocal<Deque<BlockPos>> silkard$spreadSources = ThreadLocal.withInitial(ArrayDeque::new);
+
+    // CraftBukkit - keep the block in the damage source so plugins get the stalagmite location
+    @Redirect(method = "fallOnDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/damagesource/DamageSources;stalagmite()Lnet/minecraft/world/damagesource/DamageSource;"))
+    private DamageSource silkard$stalagmiteDamage(DamageSources sources, @Local(argsOnly = true) Level level, @Local(argsOnly = true) BlockPos pos) {
+        return sources.stalagmite().directBlock(level, pos);
+    }
+
+    // CraftBukkit - EntityChangeBlockEvent for tridents breaking speleothems
+    @Inject(method = "onProjectileHit", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;destroyBlock(Lnet/minecraft/core/BlockPos;Z)Z"), cancellable = true)
+    private void silkard$tridentBreak(Level level, BlockState state, BlockHitResult hit, Projectile projectile, CallbackInfo ci, @Local(ordinal = 0) BlockPos pos) {
+        if (!CraftEventFactory.callEntityChangeBlockEvent(projectile, pos, Blocks.AIR.defaultBlockState())) {
             ci.cancel();
         }
     }
-    // CraftBukkit end
 
-    // CraftBukkit start - BlockSpreadEvent
-    @Redirect(method = "grow", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/SpeleothemBlock;createSpeleothem(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/block/state/properties/SpeleothemThickness;)V"))
-    private static void silkard$growCreateSpeleothem(SpeleothemBlock instance, LevelAccessor level, BlockPos pos, Direction direction, SpeleothemThickness thickness, @Local(argsOnly = true) BlockPos source) {
-        silkard$createSpeleothem(instance, level, pos, direction, thickness, source);
+    // CraftBukkit - BlockSpreadEvent on growth
+    @Inject(method = "grow", at = @At("HEAD"))
+    private void silkard$pushGrowSource(net.minecraft.server.level.ServerLevel level, BlockPos growFromPos, Direction growToDirection, CallbackInfo ci) {
+        silkard$spreadSources.get().push(growFromPos);
     }
 
-    @Redirect(method = "createMergedTips", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/SpeleothemBlock;createSpeleothem(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/block/state/properties/SpeleothemThickness;)V"))
-    private static void silkard$mergedCreateSpeleothem(SpeleothemBlock instance, LevelAccessor level, BlockPos pos, Direction direction, SpeleothemThickness thickness, @Local(argsOnly = true) BlockPos source) {
-        silkard$createSpeleothem(instance, level, pos, direction, thickness, source);
+    @Inject(method = "grow", at = @At("RETURN"))
+    private void silkard$popGrowSource(net.minecraft.server.level.ServerLevel level, BlockPos growFromPos, Direction growToDirection, CallbackInfo ci) {
+        silkard$spreadSources.get().poll();
     }
 
-    @Unique
-    private static void silkard$createSpeleothem(SpeleothemBlock instance, LevelAccessor level, BlockPos pos, Direction direction, SpeleothemThickness thickness, BlockPos source) {
-        BlockState state = ((Block) (Object) instance).defaultBlockState()
-                .setValue(SpeleothemBlock.TIP_DIRECTION, direction)
-                .setValue(SpeleothemBlock.THICKNESS, thickness)
-                .setValue(SpeleothemBlock.WATERLOGGED, level.getFluidState(pos).is(Fluids.WATER));
-        CraftEventFactory.handleBlockSpreadEvent(level, source, pos, state, 3);
+    @Inject(method = "createMergedTips", at = @At("HEAD"))
+    private void silkard$pushTipSource(BlockState tipState, LevelAccessor level, BlockPos tipPos, CallbackInfo ci) {
+        silkard$spreadSources.get().push(tipPos);
     }
-    // CraftBukkit end
+
+    @Inject(method = "createMergedTips", at = @At("RETURN"))
+    private void silkard$popTipSource(BlockState tipState, LevelAccessor level, BlockPos tipPos, CallbackInfo ci) {
+        silkard$spreadSources.get().poll();
+    }
+
+    @Redirect(method = "createSpeleothem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/LevelAccessor;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z"))
+    private boolean silkard$blockSpread(LevelAccessor level, BlockPos pos, BlockState state) {
+        Deque<BlockPos> sources = silkard$spreadSources.get();
+        BlockPos source = sources.peek();
+        return CraftEventFactory.handleBlockSpreadEvent(level, source != null ? source : pos, pos, state, 3);
+    }
 }

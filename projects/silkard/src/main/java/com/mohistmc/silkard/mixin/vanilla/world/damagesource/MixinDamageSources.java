@@ -32,8 +32,8 @@ public class MixinDamageSources implements ContextDamageSources {
     @Unique
     private DamageSource silkard$poison;
 
-    @Inject(method = "<init>(Lnet/minecraft/core/RegistryAccess;)V", at = @At("RETURN"))
-    private void silkard$init(RegistryAccess registries, CallbackInfo ci) {
+    @Inject(method = "<init>(Lnet/minecraft/core/HolderGetter$Provider;)V", at = @At("RETURN"))
+    private void silkard$init(net.minecraft.core.HolderGetter.Provider registries, CallbackInfo ci) {
         this.silkard$melting = ((ContextDamageSource) ((DamageSources) (Object) this).source(DamageTypes.ON_FIRE)).melting();
         this.silkard$poison = ((ContextDamageSource) ((DamageSources) (Object) this).source(DamageTypes.MAGIC)).poison();
     }

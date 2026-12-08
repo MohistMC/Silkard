@@ -10,7 +10,10 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.MapMaker;
 import com.mohistmc.silkard.bukkit.BukkitUtils;
 import com.mohistmc.silkard.injected.server.level.ContextTicketType;
+import com.mohistmc.silkard.mixin.vanilla.commands.MixinCommands;
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
@@ -45,10 +48,10 @@ import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import javax.imageio.ImageIO;
 import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -57,7 +60,6 @@ import net.minecraft.nbt.NbtException;
 import net.minecraft.nbt.ReportedNbtException;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.ConsoleInput;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ReloadableServerRegistries;
 import net.minecraft.server.WorldLoader;
@@ -86,7 +88,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.village.VillageSiege;
 import net.minecraft.world.entity.npc.CatSpawner;
 import net.minecraft.world.entity.npc.wanderingtrader.WanderingTraderSpawner;
-import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.CraftingMenu;
@@ -100,7 +101,6 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.CustomSpawner;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.PatrolSpawner;
@@ -537,9 +537,11 @@ public final class CraftServer implements Server {
 
     private void setVanillaCommands(boolean first) { // Spigot
         Commands dispatcher = console.vanillaCommandDispatcher();
+        // 26.4 no longer exposes the dispatcher, read it from the suggestion box
+        CommandDispatcher<CommandSourceStack> vanilla = (CommandDispatcher<CommandSourceStack>) ((MixinCommands.CommandBoxAccessor) dispatcher.suggestionBox()).silkard$dispatcher();
 
         // Build a list of all Vanilla commands and create wrappers
-        for (CommandNode<CommandSourceStack> cmd : dispatcher.getDispatcher().getRoot().getChildren()) {
+        for (CommandNode<CommandSourceStack> cmd : vanilla.getRoot().getChildren()) {
             // Spigot start - allow vanilla commands to be the main version of a command
             VanillaCommandWrapper wrapper = new VanillaCommandWrapper(dispatcher, cmd);
             if (org.spigotmc.SpigotConfig.replaceCommands.contains(wrapper.getName())) {
@@ -555,7 +557,7 @@ public final class CraftServer implements Server {
 
     public void syncCommands() {
         // Clear existing commands
-        Commands dispatcher = console.resources.managers().commands = new Commands(Commands.CommandSelection.ALL, CommandBuildContext.simple(console.registryAccess(), FeatureFlagSet.of()));
+        CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
 
         // Register all commands, vanilla ones will be using the old dispatcher references
         for (Map.Entry<String, Command> entry : commandMap.getKnownCommands().entrySet()) {
@@ -573,15 +575,22 @@ public final class CraftServer implements Server {
                     node = clone;
                 }
 
-                dispatcher.getDispatcher().getRoot().addChild(node);
+                dispatcher.getRoot().addChild(node);
             } else {
-                new BukkitCommandWrapper(this, entry.getValue()).register(dispatcher.getDispatcher(), label);
+                new BukkitCommandWrapper(this, entry.getValue()).register(dispatcher, label);
             }
         }
 
+        // Rebuild parsing
+        Commands commands = console.resources.managers().commands = new Commands(root -> {
+            for (CommandNode<CommandSourceStack> node : dispatcher.getRoot().getChildren()) {
+                root.getRoot().addChild(node);
+            }
+        });
+
         // Refresh commands
         for (ServerPlayer player : getHandle().players) {
-            dispatcher.sendCommands(player);
+            commands.sendCommands(player);
         }
     }
 
@@ -919,20 +928,20 @@ public final class CraftServer implements Server {
     }
 
     // NOTE: Should only be called from DedicatedServer.ah()
-    public boolean dispatchServerCommand(CommandSender sender, ConsoleInput serverCommand) {
+    public boolean dispatchServerCommand(CommandSender sender, String serverCommand) {
         if (sender instanceof Conversable) {
             Conversable conversable = (Conversable) sender;
 
             if (conversable.isConversing()) {
-                conversable.acceptConversationInput(serverCommand.msg);
+                conversable.acceptConversationInput(serverCommand);
                 return true;
             }
         }
         try {
             this.playerCommandState = true;
-            return dispatchCommand(sender, serverCommand.msg);
+            return dispatchCommand(sender, serverCommand);
         } catch (Exception ex) {
-            getLogger().log(Level.WARNING, "Unexpected exception while parsing console command \"" + serverCommand.msg + '"', ex);
+            getLogger().log(Level.WARNING, "Unexpected exception while parsing console command \"" + serverCommand + '"', ex);
             return false;
         } finally {
             this.playerCommandState = false;
@@ -1241,7 +1250,6 @@ public final class CraftServer implements Server {
         SavedDataStorage dimensiondatastorage = new SavedDataStorage(worldSession.getLevelPath(LevelResource.DATA), console.getFixerUpper(), console.registryAccess());
 
         WorldOptions worldoptions = dataAndSettings.genSettings().options();
-        long j = BiomeManager.obfuscateSeed(creator.seed());
         List<CustomSpawner> list = ImmutableList.of(new PhantomSpawner(), new PatrolSpawner(), new CatSpawner(), new VillageSiege(), new WanderingTraderSpawner(dimensiondatastorage));
         LevelStem levelstem = registry.getValue(actualDimension);
 
@@ -1261,8 +1269,7 @@ public final class CraftServer implements Server {
         }
 
         ServerLevel internal = (ServerLevel) new ServerLevel(console, console.executor, worldSession, serverleveldata, worldKey, levelstem,
-                //serverleveldata.isDebugWorld(), j, creator.environment() == Environment.NORMAL ? list : ImmutableList.of(), true, dimensiondatastorage, dataAndSettings.genSettings(), creator.environment(), generator, biomeProvider);
-                serverleveldata.isDebugWorld(), j, creator.environment() == Environment.NORMAL ? list : ImmutableList.of(), true);
+                creator.environment() == Environment.NORMAL ? list : ImmutableList.of(), true);
 
         ((com.mohistmc.silkard.injected.world.level.storage.ContextLevelStorageAccess) worldSession).silkard$setDimType(actualDimension);
         ((com.mohistmc.silkard.injected.server.level.ContextServerLevel) internal).silkard$setStorageSource(worldSession);
@@ -2590,12 +2597,12 @@ public final class CraftServer implements Server {
         Preconditions.checkArgument(selector != null, "selector cannot be null");
         Preconditions.checkArgument(sender != null, "CommandSender sender cannot be null");
 
-        EntityArgument arg = EntityArgument.entities();
+        ArgumentType<EntitySelector> arg = EntityArgument.entities();
         List<? extends net.minecraft.world.entity.Entity> nms;
 
         try {
             StringReader reader = new StringReader(selector);
-            nms = arg.parse(reader, true, true).findEntities(VanillaCommandWrapper.getListener(sender));
+            nms = arg.parse(reader).findEntities(VanillaCommandWrapper.getListener(sender));
             Preconditions.checkArgument(!reader.canRead(), "Spurious trailing data in selector: %s", selector);
         } catch (CommandSyntaxException ex) {
             throw new IllegalArgumentException("Could not parse selector: " + selector, ex);

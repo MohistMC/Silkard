@@ -107,6 +107,7 @@ import org.bukkit.entity.Firework;
 import org.bukkit.entity.FishHook;
 import org.bukkit.entity.Fox;
 import org.bukkit.entity.Frog;
+import org.bukkit.entity.Frostbite;
 import org.bukkit.entity.Ghast;
 import org.bukkit.entity.Giant;
 import org.bukkit.entity.GlowItemFrame;
@@ -118,6 +119,7 @@ import org.bukkit.entity.HappyGhast;
 import org.bukkit.entity.Hoglin;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.Husk;
+import org.bukkit.entity.IceBall;
 import org.bukkit.entity.Illusioner;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.IronGolem;
@@ -337,6 +339,7 @@ public final class CraftEntityTypes {
         register(new EntityTypeData<>(org.bukkit.entity.EntityType.PUFFERFISH, PufferFish.class, CraftPufferFish::new, createLiving(EntityTypes.PUFFERFISH)));
         register(new EntityTypeData<>(org.bukkit.entity.EntityType.TROPICAL_FISH, TropicalFish.class, CraftTropicalFish::new, createLiving(EntityTypes.TROPICAL_FISH)));
         register(new EntityTypeData<>(org.bukkit.entity.EntityType.DROWNED, Drowned.class, CraftDrowned::new, createLiving(EntityTypes.DROWNED)));
+        register(new EntityTypeData<>(org.bukkit.entity.EntityType.FROSTBITE, Frostbite.class, CraftFrostbite::new, createLiving(EntityTypes.FROSTBITE)));
         register(new EntityTypeData<>(org.bukkit.entity.EntityType.DOLPHIN, Dolphin.class, CraftDolphin::new, createLiving(EntityTypes.DOLPHIN)));
         register(new EntityTypeData<>(org.bukkit.entity.EntityType.CAT, Cat.class, CraftCat::new, createLiving(EntityTypes.CAT)));
         register(new EntityTypeData<>(org.bukkit.entity.EntityType.PANDA, Panda.class, CraftPanda::new, createLiving(EntityTypes.PANDA)));
@@ -459,6 +462,7 @@ public final class CraftEntityTypes {
         register(new EntityTypeData<>(org.bukkit.entity.EntityType.EGG, Egg.class, CraftEgg::new, spawnData -> new ThrownEgg(spawnData.minecraftWorld(), spawnData.x(), spawnData.y(), spawnData.z(), new net.minecraft.world.item.ItemStack(Items.EGG))));
         register(new EntityTypeData<>(org.bukkit.entity.EntityType.LEASH_KNOT, LeashHitch.class, CraftLeash::new, spawnData -> new LeashFenceKnotEntity(spawnData.minecraftWorld(), BlockPos.containing(spawnData.x(), spawnData.y(), spawnData.z())))); // SPIGOT-5732: LeashHitch has no direction and is always centered at a block
         register(new EntityTypeData<>(org.bukkit.entity.EntityType.SNOWBALL, Snowball.class, CraftSnowball::new, spawnData -> new net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball(spawnData.minecraftWorld(), spawnData.x(), spawnData.y(), spawnData.z(), new net.minecraft.world.item.ItemStack(Items.SNOWBALL))));
+        register(new EntityTypeData<>(org.bukkit.entity.EntityType.ICE_BALL, IceBall.class, CraftIceBall::new, spawnData -> new net.minecraft.world.entity.projectile.throwableitemprojectile.IceBall(spawnData.minecraftWorld(), spawnData.x(), spawnData.y(), spawnData.z(), new net.minecraft.world.item.ItemStack(Items.ICE_BALL))));
         register(new EntityTypeData<>(org.bukkit.entity.EntityType.EYE_OF_ENDER, EnderSignal.class, CraftEnderSignal::new, spawnData -> new EyeOfEnder(spawnData.minecraftWorld(), spawnData.x(), spawnData.y(), spawnData.z())));
         register(new EntityTypeData<>(org.bukkit.entity.EntityType.SPLASH_POTION, SplashPotion.class, CraftSplashPotion::new, spawnData -> {
             AbstractThrownPotion entity = new ThrownSplashPotion(spawnData.minecraftWorld(), spawnData.x(), spawnData.y(), spawnData.z(), new net.minecraft.world.item.ItemStack(Items.SPLASH_POTION));
@@ -515,7 +519,7 @@ public final class CraftEntityTypes {
     private static <R extends AbstractMinecart> Function<SpawnData, R> createMinecart(EntityType<R> entityTypes) {
         return spawnData -> {
             if (spawnData.normalWorld()) {
-                return AbstractMinecart.createMinecart(spawnData.minecraftWorld(), spawnData.x(), spawnData.y(), spawnData.z(), entityTypes, EntitySpawnReason.TRIGGERED, ItemStack.EMPTY, null);
+                return (R) AbstractMinecart.createMinecart(spawnData.minecraftWorld(), spawnData.x(), spawnData.y(), spawnData.z(), EntitySpawnReason.TRIGGERED, ItemStack.EMPTY, null);
             } else {
                 return combine(fromEntityType(entityTypes), (spawnData2, entity) -> entity.setInitialPos(spawnData.x(), spawnData.y(), spawnData.z())).apply(spawnData);
             }

@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public class MixinTimeCommand {
 
     // CraftBukkit start - per-world time
-    @ModifyExpressionValue(method = { "suggestTimeMarkers", "queryGameTime", "queryTime", "queryTimelineTicks", "queryTimelineRepetitions", "setTotalTicks", "addTime", "setTimeToTimeMarker", "setPaused" }, at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;clockManager()Lnet/minecraft/world/clock/ServerClockManager;"))
+    @ModifyExpressionValue(method = { "suggestTimeMarker", "queryGameTime", "queryTime", "queryTimelineTicks", "queryTimelineRepetitions", "setTotalTicks", "addTime", "setTimeToTimeMarker", "setPaused" }, at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;clockManager()Lnet/minecraft/world/clock/ServerClockManager;"))
     private static ServerClockManager silkard$perWorldClockManager(ServerClockManager original, @Local(argsOnly = true) CommandSourceStack source) {
         return source.getLevel().clockManager();
     }

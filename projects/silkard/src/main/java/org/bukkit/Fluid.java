@@ -22,16 +22,22 @@ public interface Fluid extends OldEnum<Fluid>, Keyed, RegistryAware {
     Fluid WATER = getFluid("water");
     /**
      * Flowing water.
+     *
+     * @deprecated use {@link #WATER}
      */
-    Fluid FLOWING_WATER = getFluid("flowing_water");
+    @Deprecated(since = "26.4")
+    Fluid FLOWING_WATER = WATER;
     /**
      * Stationary lava.
      */
     Fluid LAVA = getFluid("lava");
     /**
      * Flowing lava.
+     *
+     * @deprecated use {@link #LAVA}
      */
-    Fluid FLOWING_LAVA = getFluid("flowing_lava");
+    @Deprecated(since = "26.4")
+    Fluid FLOWING_LAVA = LAVA;
 
     @NotNull
     private static Fluid getFluid(@NotNull String key) {

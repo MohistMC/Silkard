@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public class MixinTamableAnimal {
 
     // CraftBukkit - EntityRegainHealthEvent
-    @Redirect(method = "feed", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/TamableAnimal;heal(F)V"))
+    @Redirect(method = "feed", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/TamableAnimal;healNaturally(F)V"))
     private void silkard$heal(TamableAnimal instance, float amount) {
         instance.heal(amount, EntityRegainHealthEvent.RegainReason.EATING);
     }

@@ -6,9 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import net.minecraft.core.Holder;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
+import java.util.Optional;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.consume_effects.ConsumeEffect;
@@ -39,12 +37,17 @@ public class CraftConsumableComponent implements ConsumableComponent {
         Float consumeSeconds = SerializableMeta.getObject(Float.class, map, "consume-seconds", false);
         Animation animation = Animation.valueOf(SerializableMeta.getString(map, "animation", false));
         Boolean hasConsumeParticles = SerializableMeta.getBoolean(map, "has-consume-particles");
-        Sound sound = Registry.SOUNDS.get(NamespacedKey.fromString(SerializableMeta.getString(map, "sound", false)));
+
+        Sound sound = null;
+        String snd = SerializableMeta.getString(map, "sound", true);
+        if (snd != null) {
+            sound = Registry.SOUNDS.get(NamespacedKey.fromString(snd));
+        }
         List<ConsumableEffect> consumableEffects = SerializableMeta.getList(ConsumableEffect.class, map, "effects");
 
         List<ConsumeEffect> consumeEffects = (List<ConsumeEffect>) consumableEffects.stream().map(consumableEffect -> CraftConsumableEffect.bukkitToMinecraftSpecific(((CraftConsumableEffect<?>) consumableEffect))).toList();
 
-        this.handle = new Consumable(consumeSeconds, CraftAnimation.bukkitToMinecraft(animation), CraftSound.bukkitToMinecraftHolder(sound), hasConsumeParticles, consumeEffects);
+        this.handle = new Consumable(consumeSeconds, CraftAnimation.bukkitToMinecraft(animation), Optional.ofNullable(sound).map(CraftSound::bukkitToMinecraftHolder), hasConsumeParticles, consumeEffects);
     }
 
     @Override
@@ -86,13 +89,12 @@ public class CraftConsumableComponent implements ConsumableComponent {
 
     @Override
     public Sound getSound() {
-        return CraftSound.minecraftHolderToBukkit(this.handle.sound());
+        return this.handle.sound().map(CraftSound::minecraftHolderToBukkit).orElse(null);
     }
 
     @Override
     public void setSound(Sound sound) {
-        Holder<SoundEvent> soundEffectHolder = (sound != null) ? CraftSound.bukkitToMinecraftHolder(sound) : SoundEvents.GENERIC_EAT;
-        handle = new Consumable(this.handle.consumeSeconds(), this.handle.animation(), soundEffectHolder, this.handle.hasConsumeParticles(), this.handle.onConsumeEffects());
+        handle = new Consumable(this.handle.consumeSeconds(), this.handle.animation(), Optional.ofNullable(sound).map(CraftSound::bukkitToMinecraftHolder), this.handle.hasConsumeParticles(), this.handle.onConsumeEffects());
     }
 
     @Override

@@ -13,6 +13,7 @@ import net.minecraft.world.level.chunk.PalettedContainerFactory;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
 import net.minecraft.world.level.chunk.storage.SerializableChunkData;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import org.jspecify.annotations.Nullable;
@@ -65,9 +66,9 @@ public abstract class MixinSerializableChunkData {
         }
     }
 
-    @Redirect(method = "unpackStructureStart", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/structure/StructureStart;loadStaticStart(Lnet/minecraft/world/level/levelgen/structure/pieces/StructurePieceSerializationContext;Lnet/minecraft/nbt/CompoundTag;J)Lnet/minecraft/world/level/levelgen/structure/StructureStart;"))
-    private static StructureStart silkard$loadStructurePersistentData(StructurePieceSerializationContext context, CompoundTag tag, long seed) {
-        StructureStart start = StructureStart.loadStaticStart(context, tag, seed);
+    @Redirect(method = "unpackStructureStart", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/levelgen/structure/StructureStart;load(Lnet/minecraft/world/level/levelgen/structure/pieces/StructurePieceSerializationContext;Lnet/minecraft/nbt/CompoundTag;JLnet/minecraft/world/level/levelgen/structure/Structure;)Lnet/minecraft/world/level/levelgen/structure/StructureStart;"))
+    private static StructureStart silkard$loadStructurePersistentData(StructurePieceSerializationContext context, CompoundTag tag, long seed, Structure structure) {
+        StructureStart start = StructureStart.load(context, tag, seed, structure);
         if (start != null) {
             Tag base = tag.get("StructureBukkitValues");
             if (base instanceof CompoundTag structureTag) {

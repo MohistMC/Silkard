@@ -18,6 +18,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.component.TypedEntityData;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -151,7 +152,7 @@ public class EntityLimitsCommands extends Command {
                 }
                 net.minecraft.world.item.ItemStack nmsItem = CraftItemStack.asNMSCopy(itemInHand);
                 if (nmsItem.getItem() instanceof SpawnEggItem spawnEggItem) {
-                    EntityType<?> entitytype = spawnEggItem.getType(nmsItem);
+                    EntityType<?> entitytype = TypedEntityData.getType(nmsItem);
                     String entityName = BuiltInRegistries.ENTITY_TYPE.getKey(entitytype).toString();
                     EntityLimitsConfig.INSTANCE.set(world.getName(), entityName, limit);
                     player.sendMessage(ChatColor.GREEN + I18n.as("entitylimits.add.success").formatted(entityName, world.getName(), limit));

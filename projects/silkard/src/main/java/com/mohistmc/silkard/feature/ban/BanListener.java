@@ -8,7 +8,7 @@ import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.component.TypedEntityData;
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.enchantments.Enchantment;
@@ -39,7 +39,7 @@ public class BanListener {
                     for (org.bukkit.inventory.ItemStack itemStack : event.getInventory().getContents()) {
                         if (itemStack != null && !itemStack.getType().isAir()) {
                             ItemStack nmsItem = CraftItemStack.asNMSCopy(itemStack);
-                            EntityType<?> entitytype = SpawnEggItem.getType(nmsItem);
+                            EntityType<?> entitytype = TypedEntityData.getType(nmsItem);
                             if (entitytype != null) {
                                 var key = BuiltInRegistries.ENTITY_TYPE.getKey(entitytype);
                                 ListUtils.isDuplicate(old, key.toString());

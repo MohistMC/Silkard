@@ -9,10 +9,10 @@ import com.mohistmc.silkard.injected.server.network.ContextServerCommonPacketLis
 import com.mohistmc.silkard.injected.server.network.ContextServerLoginPacketListenerImpl;
 import com.mohistmc.silkard.injected.server.players.ContextPlayerList;
 import com.mojang.authlib.GameProfile;
-import java.net.SocketAddress;
 import java.util.UUID;
 import net.minecraft.network.Connection;
 import net.minecraft.network.ConnectionProtocol;
+import net.minecraft.network.PacketProcessor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketUtils;
@@ -22,8 +22,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.protocol.login.ServerboundLoginAcknowledgedPacket;
 import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
 import net.minecraft.server.network.ServerLoginPacketListenerImpl;
-import net.minecraft.server.players.NameAndId;
-import net.minecraft.server.players.PlayerList;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.craftbukkit.util.Waitable;
@@ -35,23 +33,40 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerLoginPacketListenerImpl.class)
-public class MixinServerLoginPacketListenerImpl implements ContextServerLoginPacketListenerImpl, CraftPlayer.TransferCookieConnection {
+public class MixinServerLoginPacketListenerImpl implements ContextServerLoginPacketListenerImpl, CraftPlayer.TransferCookieConnection, PacketProcessor.Handler {
 
     // @formatter:off
-    @Shadow @Final private MinecraftServer server;
-    @Shadow @Final private Connection connection;
-    @Shadow private boolean transferred;
+    @Shadow
+    @Final
+    private MinecraftServer server;
+    @Shadow
+    @Final
+    private Connection connection;
+    @Shadow
+    private boolean transferred;
+    @Shadow
+    @Final
+    private java.util.OptionalInt requestedCompressionThreshold;
+    @Shadow
+    private void finishLoginAndWaitForClient(GameProfile gameProfile) {
+        throw new AssertionError();
+    }
     // @formatter:on
 
     @Unique
     private ServerPlayer silkard$player;
 
     @Unique
-    private volatile boolean silkard$preLoginDone;
+    private GameProfile silkard$loginProfile;
+
+    @Unique
+    private boolean silkard$waitingCookies;
+
+    @Unique
+    private boolean silkard$loginRejected;
 
     @Unique
     private Component silkard$kickMessage;
@@ -132,19 +147,9 @@ public class MixinServerLoginPacketListenerImpl implements ContextServerLoginPac
         }
     }
 
-    // CraftBukkit - fire pre-login events before client verification starts
-    @Inject(method = "startClientVerification", at = @At("HEAD"))
-    private void silkard$preLoginEvents(GameProfile gameprofile, CallbackInfo ci) throws Exception {
-        if (this.silkard$preLoginDone) {
-            return;
-        }
-        this.silkard$preLoginDone = true;
-        callPlayerPreLoginEvents(gameprofile);
-    }
-
     // CraftBukkit - offline mode: run the blocking pre-login events off the netty thread
     @WrapOperation(method = "handleHello",
-        at = @At(value = "INVOKE", ordinal = 1, target = "Lnet/minecraft/server/network/ServerLoginPacketListenerImpl;startClientVerification(Lcom/mojang/authlib/GameProfile;)V"))
+        at = @At(value = "INVOKE", ordinal = 1, target = "Lnet/minecraft/server/network/ServerLoginPacketListenerImpl;startOfflineClientVerification(Lcom/mojang/authlib/GameProfile;)V"))
     private void silkard$offlineLogin(ServerLoginPacketListenerImpl self, GameProfile gameprofile, Operation<Void> original) {
         GameProfile profile = silkard$forwardedProfile(gameprofile);
         Thread thread = new Thread("User Authenticator") {
@@ -153,7 +158,7 @@ public class MixinServerLoginPacketListenerImpl implements ContextServerLoginPac
             public void run() {
                 try {
                     callPlayerPreLoginEvents(profile);
-                    silkard$preLoginDone = true;
+                    MinecraftServer.LOGGER.info("UUID of player {} is {}", profile.name(), profile.id());
                     original.call(self, profile);
                 } catch (Exception ex) {
                     disconnect("Failed to verify username!");
@@ -183,28 +188,55 @@ public class MixinServerLoginPacketListenerImpl implements ContextServerLoginPac
         return new GameProfile(uuid, original.name(), new com.mojang.authlib.properties.PropertyMap(properties));
     }
 
-    @Redirect(method = "verifyLoginAndFinishConnectionSetup",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/server/players/PlayerList;canPlayerLogin(Ljava/net/SocketAddress;Lnet/minecraft/server/players/NameAndId;)Lnet/minecraft/network/chat/Component;"))
-    private Component silkard$canPlayerLogin(PlayerList playerlist, SocketAddress address, NameAndId nameAndId, @Local(ordinal = 0) GameProfile profile) {
-        // CraftBukkit - pass the full profile (incl. textures) through, not a name/id-only copy
-        ServerPlayer player = ((ContextPlayerList) playerlist).canPlayerLogin((ServerLoginPacketListenerImpl) (Object) this, profile);
-        if (player == null) {
-            return this.silkard$kickMessage == null ? Component.empty() : this.silkard$kickMessage;
+    // CraftBukkit - fire PlayerLoginEvent and defer login until requested cookies arrive
+    @Inject(method = "verifyLoginAndFinishConnectionSetup", at = @At("HEAD"), cancellable = true)
+    private void silkard$verifyLogin(GameProfile profile, CallbackInfo ci) {
+        ci.cancel();
+        if (this.silkard$player != null || this.silkard$waitingCookies || this.silkard$loginRejected) {
+            return;
         }
-        this.silkard$player = player;
-        return null;
+        this.silkard$player = ((ContextPlayerList) this.server.getPlayerList()).canPlayerLogin((ServerLoginPacketListenerImpl) (Object) this, profile);
+
+        if (this.silkard$player == null) {
+            this.silkard$loginRejected = true;
+            Component kick = this.silkard$kickMessage;
+            ((ServerLoginPacketListenerImpl) (Object) this).disconnect(kick == null ? Component.empty() : kick);
+            return;
+        }
+        this.silkard$loginProfile = profile;
+        if (this.silkard$player.getBukkitEntity().isAwaitingCookies()) {
+            this.silkard$waitingCookies = true;
+            return;
+        }
+        silkard$finishLogin(profile);
+    }
+
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void silkard$cookiesDone(CallbackInfo ci) {
+        if (this.silkard$waitingCookies && this.silkard$player != null && !this.silkard$player.getBukkitEntity().isAwaitingCookies()) {
+            this.silkard$waitingCookies = false;
+            silkard$finishLogin(this.silkard$loginProfile);
+        }
+    }
+
+    @Unique
+    private void silkard$finishLogin(GameProfile profile) {
+        if (this.requestedCompressionThreshold.isPresent()) {
+            this.connection.send(new net.minecraft.network.protocol.login.ClientboundSetupCompressionPacket(this.requestedCompressionThreshold.getAsInt()));
+        }
+        this.finishLoginAndWaitForClient(profile);
     }
 
     // CraftBukkit - run on the server thread
     @Inject(method = "handleLoginAcknowledgement", at = @At("HEAD"))
     private void silkard$ensureLoginAckThread(ServerboundLoginAcknowledgedPacket packet, CallbackInfo ci) {
-        PacketUtils.ensureRunningOnSameThread(packet, (ServerLoginPacketListenerImpl) (Object) this, this.server.packetProcessor());
+        PacketUtils.ensureRunningOnSameThread(packet, (ServerLoginPacketListenerImpl & PacketProcessor.Handler) (Object) this, this.server.packetProcessor());
     }
 
     // CraftBukkit - plugin cookie handling
     @Inject(method = "handleCookieResponse", at = @At("HEAD"), cancellable = true)
     private void silkard$cookieResponse(ServerboundCookieResponsePacket packet, CallbackInfo ci) {
-        PacketUtils.ensureRunningOnSameThread(packet, (ServerLoginPacketListenerImpl) (Object) this, this.server.packetProcessor());
+        PacketUtils.ensureRunningOnSameThread(packet, (ServerLoginPacketListenerImpl & PacketProcessor.Handler) (Object) this, this.server.packetProcessor());
         if (this.silkard$player != null && this.silkard$player.getBukkitEntity().handleCookieResponse(packet)) {
             ci.cancel();
         }
@@ -216,9 +248,9 @@ public class MixinServerLoginPacketListenerImpl implements ContextServerLoginPac
         ((ContextServerCommonPacketListenerImpl) listener).silkard$setPlayer(this.silkard$player);
     }
 
-    @Redirect(method = "verifyLoginAndFinishConnectionSetup",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/server/players/PlayerList;disconnectAllPlayersWithProfile(Ljava/util/UUID;)Z"))
-    private boolean silkard$disconnectAllPlayersWithProfile(PlayerList playerlist, UUID uuid) {
-        return ((ContextPlayerList) playerlist).disconnectAllPlayersWithProfile(uuid, this.silkard$player);
+    @Override
+    public void onPacketError(Packet<?> packet, Exception cause) throws net.minecraft.ReportedException {
+        this.server.reportPacketHandlingException(cause, packet.type());
+        this.connection.disconnect(Connection.PACKET_HANDLER_ERROR_DISCONNECT_REASON);
     }
 }

@@ -20,7 +20,7 @@ public class MixinDropExperienceBlock implements ContextBlock {
     private IntProvider xpRange;
 
     @Overwrite
-    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience) {
+    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience, net.minecraft.world.entity.Entity breaker) {
         // CraftBukkit - delegate to getExpDrop
     }
 

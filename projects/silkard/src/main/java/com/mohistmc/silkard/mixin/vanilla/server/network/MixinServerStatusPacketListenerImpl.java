@@ -133,7 +133,8 @@ public abstract class MixinServerStatusPacketListenerImpl {
                 Optional.of(sample),
                 Optional.of(new ServerStatus.Version(server.getServerModName() + " " + server.getServerVersion(), SharedConstants.getCurrentVersion().protocolVersion())),
                 (event.icon.value != null) ? Optional.of(new ServerStatus.Favicon(event.icon.value)) : Optional.empty(),
-                server.enforceSecureProfile()
+                server.enforceSecureProfile(),
+                Optional.ofNullable(server.statusContactDetails())
         );
         this.connection.send(new ClientboundStatusResponsePacket(ping));
         ci.cancel();

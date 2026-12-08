@@ -5,7 +5,6 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -61,7 +60,7 @@ public abstract class MixinComposterBlock {
             cir.setReturnValue(state);
             return;
         }
-        BlockState blockstate1 = state.setValue(ComposterBlock.LEVEL, Mth.clamp(i + j, 0, 7));
+        BlockState blockstate1 = state.setValue(ComposterBlock.LEVEL, Math.clamp(i + j, 0, 7));
         if (sourceEntity != null && !CraftEventFactory.callEntityChangeBlockEvent(sourceEntity, pos, blockstate1)) {
             cir.setReturnValue(state);
             return;

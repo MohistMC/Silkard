@@ -36,9 +36,9 @@ public abstract class MixinDedicatedServer extends MinecraftServer implements Co
                                    java.util.Optional<net.minecraft.world.level.gamerules.GameRules> gameRules, java.net.Proxy proxy,
                                    com.mojang.datafixers.DataFixer fixerUpper, net.minecraft.server.Services services,
                                    net.minecraft.server.level.progress.LevelLoadListener levelLoadListener, boolean propagatesCrashes,
-                                   net.minecraft.server.notifications.NotificationManager notificationManager) {
+                                   net.minecraft.server.notifications.NotificationManager notificationManager, long minRekeyTimeMs) {
         super(thread, levelStorageSource, packRepository, worldStem, gameRules, proxy, fixerUpper, services, levelLoadListener,
-                propagatesCrashes, notificationManager);
+                propagatesCrashes, notificationManager, minRekeyTimeMs);
     }
 
     private static final org.slf4j.Logger silkard$LOGGER = org.slf4j.LoggerFactory.getLogger(MixinDedicatedServer.class);
@@ -52,11 +52,11 @@ public abstract class MixinDedicatedServer extends MinecraftServer implements Co
 
     // CraftBukkit start - initServer shadows
     @org.spongepowered.asm.mixin.Shadow
-    public abstract void handleConsoleInput(String msg, net.minecraft.commands.CommandSourceStack source);
+    public abstract void handleConsoleInput(String msg);
 
     @Shadow
     @Final
-    private java.util.List<net.minecraft.server.ConsoleInput> consoleInput;
+    private java.util.Queue<String> consoleInput;
 
     @org.spongepowered.asm.mixin.Shadow
     protected abstract boolean convertOldUsers();
@@ -134,7 +134,7 @@ public abstract class MixinDedicatedServer extends MinecraftServer implements Co
                             }
 
                             if (line.trim().length() > 0) { // Trim to filter lines which are just spaces
-                                MixinDedicatedServer.this.handleConsoleInput(line, MixinDedicatedServer.this.createCommandSourceStack());
+                                MixinDedicatedServer.this.handleConsoleInput(line);
                             }
                         } catch (org.jline.reader.EndOfFileException | org.jline.reader.UserInterruptException eof) {
                             // SPIGOT-5220: Throttle if EOF (ctrl^d) or stdin is /dev/null
@@ -207,7 +207,6 @@ public abstract class MixinDedicatedServer extends MinecraftServer implements Co
             this.setPort(properties.serverPort);
         }
 
-        this.initializeKeyPair();
         silkard$LOGGER.info("Starting Minecraft server on {}:{}", this.getLocalIp().isEmpty() ? "*" : this.getLocalIp(), this.getPort());
 
         try {
@@ -268,22 +267,25 @@ public abstract class MixinDedicatedServer extends MinecraftServer implements Co
         org.bukkit.craftbukkit.CraftServer craftServer = contextServer.silkard$server();
         org.bukkit.command.ConsoleCommandSender consoleSender = contextServer.silkard_console();
 
-        while (!this.consoleInput.isEmpty()) {
-            net.minecraft.server.ConsoleInput consoleinput = this.consoleInput.remove(0);
-
+        String input;
+        while ((input = this.consoleInput.poll()) != null) {
             if (craftServer == null || consoleSender == null) {
-                this.getCommands().performPrefixedCommand(consoleinput.source, consoleinput.msg); // CraftBukkit - vanilla fallback before CraftServer is up
+                net.minecraft.commands.CommandSourceStack source = this.createCommandSourceStack();
+                if (source == null) {
+                    silkard$LOGGER.warn("Rejecting command '{}', server has not started", input);
+                } else {
+                    this.getCommands().performPrefixedCommand(source, input); // CraftBukkit - vanilla fallback before CraftServer is up
+                }
                 continue;
             }
 
-            org.bukkit.event.server.ServerCommandEvent event = new org.bukkit.event.server.ServerCommandEvent(consoleSender, consoleinput.msg);
+            org.bukkit.event.server.ServerCommandEvent event = new org.bukkit.event.server.ServerCommandEvent(consoleSender, input);
             craftServer.getPluginManager().callEvent(event);
             if (event.isCancelled()) {
                 continue;
             }
-            consoleinput = new net.minecraft.server.ConsoleInput(event.getCommand(), consoleinput.source);
 
-            craftServer.dispatchServerCommand(consoleSender, consoleinput);
+            craftServer.dispatchServerCommand(consoleSender, event.getCommand());
         }
         // CraftBukkit end
     }
@@ -303,7 +305,7 @@ public abstract class MixinDedicatedServer extends MinecraftServer implements Co
                 return;
             }
             if (craftServer != null) {
-                craftServer.dispatchServerCommand(event.getSender(), new net.minecraft.server.ConsoleInput(event.getCommand(), wrapper));
+                craftServer.dispatchServerCommand(event.getSender(), event.getCommand());
             }
         });
         return rconConsoleSource.getCommandResponse();

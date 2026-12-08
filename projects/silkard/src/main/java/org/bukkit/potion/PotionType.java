@@ -63,6 +63,8 @@ public enum PotionType implements Keyed, RegistryAware {
     WEAVING("weaving"),
     OOZING("oozing"),
     INFESTED("infested"),
+    FREEZING("freezing"),
+    LONG_FREEZING("long_freezing"),
     ;
 
     private final NamespacedKey key;

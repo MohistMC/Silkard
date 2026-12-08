@@ -46,7 +46,7 @@ import org.bukkit.util.EntityTransformer;
 
 public class CraftStructure implements Structure {
 
-    private final StructureTemplate structure;
+    private StructureTemplate structure;
     private final RegistryAccess registry;
 
     public CraftStructure(StructureTemplate structure, RegistryAccess registry) {
@@ -125,7 +125,8 @@ public class CraftStructure implements Structure {
         Preconditions.checkArgument(size != null, "BlockVector size cannot be null");
         Preconditions.checkArgument(size.getBlockX() >= 1 && size.getBlockY() >= 1 && size.getBlockZ() >= 1, "Size must be at least 1x1x1 but was %sx%sx%s", size.getBlockX(), size.getBlockY(), size.getBlockZ());
 
-        structure.fillFromWorld(((CraftWorld) world).getHandle(), CraftLocation.toBlockPosition(origin), CraftBlockVector.toBlockPosition(size), includeEntities, Arrays.asList(Blocks.STRUCTURE_VOID));
+        // 26.4 fillFromWorld is private, use the public factory
+        structure = StructureTemplate.createFromWorld(((CraftWorld) world).getHandle(), CraftLocation.toBlockPosition(origin), CraftBlockVector.toBlockPosition(size), structure.getAuthor(), includeEntities, Arrays.asList(Blocks.STRUCTURE_VOID));
     }
 
     @Override

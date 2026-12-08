@@ -64,10 +64,6 @@ public class MixinSculkSensorBlock implements ContextBlock {
     }
 
     // CraftBukkit start - Delegate to getExpDrop
-    @Overwrite
-    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience) {
-    }
-
     public int getExpDrop(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience) {
         return dropExperience ? this.silkard$tryDropExperience(level, pos, tool, ConstantInt.of(5)) : 0;
     }

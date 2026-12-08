@@ -120,7 +120,7 @@ public final class ActivationRange {
     }
 
     public static boolean checkEntityImmunities(Entity entity) {
-        if (entity.wasTouchingWater || entity.getRemainingFireTicks() > 0) {
+        if (entity.isInWater() || entity.getRemainingFireTicks() > 0) {
             return true;
         }
         if (!(entity instanceof AbstractArrow arrow)) {

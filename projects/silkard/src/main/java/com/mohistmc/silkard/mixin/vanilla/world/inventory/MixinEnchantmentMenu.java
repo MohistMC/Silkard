@@ -196,7 +196,7 @@ public abstract class MixinEnchantmentMenu extends AbstractContainerMenu {
     }
 
     @Shadow
-    private java.util.List<EnchantmentInstance> getEnchantmentList(net.minecraft.core.RegistryAccess registryAccess, net.minecraft.world.item.ItemStack stack, int buttonId, int cost) {
+    private java.util.List<EnchantmentInstance> getEnchantmentList(net.minecraft.core.HolderGetter.Provider registryAccess, net.minecraft.world.item.ItemStack stack, int buttonId, int cost) {
         throw new UnsupportedOperationException();
     }
 }

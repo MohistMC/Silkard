@@ -74,6 +74,7 @@ import org.bukkit.block.data.type.Grindstone;
 import org.bukkit.block.data.type.HangingMoss;
 import org.bukkit.block.data.type.HangingSign;
 import org.bukkit.block.data.type.Hopper;
+import org.bukkit.block.data.type.Icicle;
 import org.bukkit.block.data.type.Jigsaw;
 import org.bukkit.block.data.type.Jukebox;
 import org.bukkit.block.data.type.Ladder;
@@ -160,6 +161,48 @@ public enum Material implements Keyed, Translatable, RegistryAware {
     COBBLED_DEEPSLATE(8021),
     POLISHED_DEEPSLATE(31772),
     CALCITE(20311),
+    /**
+     * BlockData: {@link Orientable}
+     */
+    CALCITE_PILLAR(31820, Orientable.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    CALCITE_SLAB(26627, Slab.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    CALCITE_STAIRS(32639, Stairs.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    CALCITE_WALL(12324, Wall.class),
+    POLISHED_CALCITE(5090),
+    /**
+     * BlockData: {@link Slab}
+     */
+    POLISHED_CALCITE_SLAB(6908, Slab.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    POLISHED_CALCITE_STAIRS(7231, Stairs.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    POLISHED_CALCITE_WALL(7801, Wall.class),
+    POLISHED_CALCITE_BRICKS(26153),
+    /**
+     * BlockData: {@link Slab}
+     */
+    POLISHED_CALCITE_BRICK_SLAB(30213, Slab.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    POLISHED_CALCITE_BRICK_STAIRS(28449, Stairs.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    POLISHED_CALCITE_BRICK_WALL(13709, Wall.class),
     TUFF(24364),
     /**
      * BlockData: {@link Slab}
@@ -1260,6 +1303,19 @@ public enum Material implements Keyed, Translatable, RegistryAware {
     SNOW(14146, Snow.class),
     ICE(30428),
     SNOW_BLOCK(19913),
+    SNOW_BRICKS(29071),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    SNOW_BRICK_STAIRS(32408, Stairs.class),
+    /**
+     * BlockData: {@link Slab}
+     */
+    SNOW_BRICK_SLAB(20817, Slab.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    SNOW_BRICK_WALL(31391, Wall.class),
     /**
      * BlockData: {@link Ageable}
      */
@@ -1525,6 +1581,7 @@ public enum Material implements Keyed, Translatable, RegistryAware {
      * BlockData: {@link SculkShrieker}
      */
     SCULK_SHRIEKER(20985, SculkShrieker.class),
+    CHISELED_SOULSHALE(27578),
     ENCHANTING_TABLE(16255),
     /**
      * BlockData: {@link EndPortalFrame}
@@ -1760,6 +1817,20 @@ public enum Material implements Keyed, Translatable, RegistryAware {
     BLACK_CARPET(6056),
     TERRACOTTA(16544),
     PACKED_ICE(28993),
+    PACKED_ICE_BRICKS(20444),
+    /**
+     * BlockData: {@link Slab}
+     */
+    PACKED_ICE_BRICK_SLAB(5501, Slab.class),
+    /**
+     * BlockData: {@link Stairs}
+     */
+    PACKED_ICE_BRICK_STAIRS(16442, Stairs.class),
+    /**
+     * BlockData: {@link Wall}
+     */
+    PACKED_ICE_BRICK_WALL(20178, Wall.class),
+    CHISELED_PACKED_ICE(31360),
     DIRT_PATH(10846),
     /**
      * BlockData: {@link Bisected}
@@ -2301,6 +2372,10 @@ public enum Material implements Keyed, Translatable, RegistryAware {
     DEAD_HORN_CORAL_FAN(11387, Waterlogged.class),
     BLUE_ICE(22449),
     /**
+     * BlockData: {@link Ageable}
+     */
+    BRITTLE_ICE(4717, Ageable.class),
+    /**
      * BlockData: {@link Waterlogged}
      */
     CONDUIT(5148, Waterlogged.class),
@@ -2315,7 +2390,7 @@ public enum Material implements Keyed, Translatable, RegistryAware {
     /**
      * BlockData: {@link Stairs}
      */
-    MOSSY_STONE_BRICK_STAIRS(27578, Stairs.class),
+    MOSSY_STONE_BRICK_STAIRS(30580, Stairs.class),
     /**
      * BlockData: {@link Stairs}
      */
@@ -3210,6 +3285,7 @@ public enum Material implements Keyed, Translatable, RegistryAware {
     LAVA_BUCKET(9228),
     POWDER_SNOW_BUCKET(31101),
     SNOWBALL(19487),
+    ICE_BALL(28242),
     LEATHER(16414),
     MILK_BUCKET(9680),
     PUFFERFISH_BUCKET(8861),
@@ -3334,7 +3410,7 @@ public enum Material implements Keyed, Translatable, RegistryAware {
     /**
      * BlockData: {@link Bed}
      */
-    LIGHT_GRAY_BED(5090, Bed.class),
+    LIGHT_GRAY_BED(14276, Bed.class),
     /**
      * BlockData: {@link Bed}
      */
@@ -3466,7 +3542,8 @@ public enum Material implements Keyed, Translatable, RegistryAware {
     BOGGED_SPAWN_EGG(12042),
     CAMEL_HUSK_SPAWN_EGG(31067),
     DROWNED_SPAWN_EGG(19368),
-    HUSK_SPAWN_EGG(20178),
+    FROSTBITE_SPAWN_EGG(12667),
+    HUSK_SPAWN_EGG(15780),
     PARCHED_SPAWN_EGG(24104),
     SKELETON_SPAWN_EGG(15261),
     SKELETON_HORSE_SPAWN_EGG(21356),
@@ -3677,6 +3754,7 @@ public enum Material implements Keyed, Translatable, RegistryAware {
     MUSIC_DISC_CREATOR(20345),
     MUSIC_DISC_CREATOR_MUSIC_BOX(7202),
     MUSIC_DISC_FAR(31742),
+    MUSIC_DISC_FLURRY(18041),
     MUSIC_DISC_LAVA_CHICKEN(9662),
     MUSIC_DISC_MALL(11517),
     MUSIC_DISC_MELLOHI(26117),
@@ -3705,7 +3783,7 @@ public enum Material implements Keyed, Translatable, RegistryAware {
     /**
      * BlockData: {@link Directional}
      */
-    LOOM(14276, Directional.class),
+    LOOM(32648, Directional.class),
     FLOWER_BANNER_PATTERN(5762),
     CREEPER_BANNER_PATTERN(15774),
     SKULL_BANNER_PATTERN(7680),
@@ -3930,6 +4008,14 @@ public enum Material implements Keyed, Translatable, RegistryAware {
      * BlockData: {@link AmethystCluster}
      */
     AMETHYST_CLUSTER(13142, AmethystCluster.class),
+    /**
+     * BlockData: {@link AmethystCluster}
+     */
+    ICE_CRYSTAL(9796, AmethystCluster.class),
+    /**
+     * BlockData: {@link Icicle}
+     */
+    ICICLE(15649, Icicle.class),
     /**
      * BlockData: {@link PointedDripstone}
      */

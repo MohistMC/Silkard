@@ -224,6 +224,18 @@ public interface Player extends HumanEntity, Conversable, OfflinePlayer, PluginM
     void transfer(@NotNull String host, int port);
 
     /**
+     * Requests this player to connect to a different server specified by host
+     * and port.
+     *
+     * @param host the host of the server to transfer to
+     * @param port the port of the server to transfer to
+     * @param properties the connection properties to send to the server
+     * @throws IllegalStateException if a transfer cannot take place at this
+     * time
+     */
+    void transfer(@NotNull String host, int port, @NotNull Map<String, String> properties);
+
+    /**
      * Sends this sender a message raw
      *
      * @param message Message to be displayed

@@ -68,6 +68,7 @@ import org.bukkit.block.data.type.Grindstone;
 import org.bukkit.block.data.type.HangingMoss;
 import org.bukkit.block.data.type.HangingSign;
 import org.bukkit.block.data.type.Hopper;
+import org.bukkit.block.data.type.Icicle;
 import org.bukkit.block.data.type.Jigsaw;
 import org.bukkit.block.data.type.Jukebox;
 import org.bukkit.block.data.type.Ladder;
@@ -1203,6 +1204,10 @@ public interface BlockType extends Keyed, Translatable, RegistryAware {
     BlockType.Typed<Snow> SNOW = getBlockType("snow");
     BlockType.Typed<BlockData> ICE = getBlockType("ice");
     BlockType.Typed<BlockData> SNOW_BLOCK = getBlockType("snow_block");
+    BlockType.Typed<BlockData> SNOW_BRICKS = getBlockType("snow_bricks");
+    BlockType.Typed<BlockData> SNOW_BRICK_SLAB = getBlockType("snow_brick_slab");
+    BlockType.Typed<BlockData> SNOW_BRICK_STAIRS = getBlockType("snow_brick_stairs");
+    BlockType.Typed<BlockData> SNOW_BRICK_WALL = getBlockType("snow_brick_wall");
     /**
      * BlockData: {@link Ageable}
      */
@@ -1951,6 +1956,11 @@ public interface BlockType extends Keyed, Translatable, RegistryAware {
     BlockType.Typed<BlockData> TERRACOTTA = getBlockType("terracotta");
     BlockType.Typed<BlockData> COAL_BLOCK = getBlockType("coal_block");
     BlockType.Typed<BlockData> PACKED_ICE = getBlockType("packed_ice");
+    BlockType.Typed<BlockData> PACKED_ICE_BRICKS = getBlockType("packed_ice_bricks");
+    BlockType.Typed<BlockData> PACKED_ICE_BRICK_SLAB = getBlockType("packed_ice_brick_slab");
+    BlockType.Typed<BlockData> PACKED_ICE_BRICK_STAIRS = getBlockType("packed_ice_brick_stairs");
+    BlockType.Typed<BlockData> PACKED_ICE_BRICK_WALL = getBlockType("packed_ice_brick_wall");
+    BlockType.Typed<BlockData> CHISELED_PACKED_ICE = getBlockType("chiseled_packed_ice");
     /**
      * BlockData: {@link Bisected}
      */
@@ -2390,6 +2400,10 @@ public interface BlockType extends Keyed, Translatable, RegistryAware {
      * BlockData: {@link Ageable}
      */
     BlockType.Typed<Ageable> FROSTED_ICE = getBlockType("frosted_ice");
+    /**
+     * BlockData: {@link Ageable}
+     */
+    BlockType.Typed<Ageable> BRITTLE_ICE = getBlockType("brittle_ice");
     BlockType.Typed<BlockData> MAGMA_BLOCK = getBlockType("magma_block");
     BlockType.Typed<BlockData> NETHER_WART_BLOCK = getBlockType("nether_wart_block");
     BlockType.Typed<BlockData> RED_NETHER_BRICKS = getBlockType("red_nether_bricks");
@@ -3480,6 +3494,10 @@ public interface BlockType extends Keyed, Translatable, RegistryAware {
      */
     BlockType.Typed<Lightable> BLACK_CANDLE_CAKE = getBlockType("black_candle_cake");
     BlockType.Typed<BlockData> AMETHYST_BLOCK = getBlockType("amethyst_block");
+    /**
+     * BlockData: {@link AmethystCluster}
+     */
+    BlockType.Typed<AmethystCluster> ICE_CRYSTAL = getBlockType("ice_crystal");
     BlockType.Typed<BlockData> BUDDING_AMETHYST = getBlockType("budding_amethyst");
     /**
      * BlockData: {@link AmethystCluster}
@@ -3623,6 +3641,18 @@ public interface BlockType extends Keyed, Translatable, RegistryAware {
     BlockType.Typed<Wall> CINNABAR_BRICK_WALL = getBlockType("cinnabar_brick_wall");
     BlockType.Typed<BlockData> CHISELED_CINNABAR = getBlockType("chiseled_cinnabar");
     BlockType.Typed<BlockData> CALCITE = getBlockType("calcite");
+    BlockType.Typed<BlockData> CALCITE_PILLAR = getBlockType("calcite_pillar");
+    BlockType.Typed<BlockData> CALCITE_SLAB = getBlockType("calcite_slab");
+    BlockType.Typed<BlockData> CALCITE_STAIRS = getBlockType("calcite_stairs");
+    BlockType.Typed<BlockData> CALCITE_WALL = getBlockType("calcite_wall");
+    BlockType.Typed<BlockData> POLISHED_CALCITE = getBlockType("polished_calcite");
+    BlockType.Typed<BlockData> POLISHED_CALCITE_SLAB = getBlockType("polished_calcite_slab");
+    BlockType.Typed<BlockData> POLISHED_CALCITE_STAIRS = getBlockType("polished_calcite_stairs");
+    BlockType.Typed<BlockData> POLISHED_CALCITE_WALL = getBlockType("polished_calcite_wall");
+    BlockType.Typed<BlockData> POLISHED_CALCITE_BRICKS = getBlockType("polished_calcite_bricks");
+    BlockType.Typed<BlockData> POLISHED_CALCITE_BRICK_SLAB = getBlockType("polished_calcite_brick_slab");
+    BlockType.Typed<BlockData> POLISHED_CALCITE_BRICK_STAIRS = getBlockType("polished_calcite_brick_stairs");
+    BlockType.Typed<BlockData> POLISHED_CALCITE_BRICK_WALL = getBlockType("polished_calcite_brick_wall");
     BlockType.Typed<BlockData> TINTED_GLASS = getBlockType("tinted_glass");
     BlockType.Typed<BlockData> POWDER_SNOW = getBlockType("powder_snow");
     /**
@@ -3646,6 +3676,7 @@ public interface BlockType extends Keyed, Translatable, RegistryAware {
      * BlockData: {@link SculkShrieker}
      */
     BlockType.Typed<SculkShrieker> SCULK_SHRIEKER = getBlockType("sculk_shrieker");
+    BlockType.Typed<BlockData> CHISELED_SOULSHALE = getBlockType("chiseled_soulshale");
     BlockType.Typed<BlockData> COPPER_BLOCK = getBlockType("copper_block");
     BlockType.Typed<BlockData> EXPOSED_COPPER = getBlockType("exposed_copper");
     BlockType.Typed<BlockData> WEATHERED_COPPER = getBlockType("weathered_copper");
@@ -3961,6 +3992,10 @@ public interface BlockType extends Keyed, Translatable, RegistryAware {
      */
     BlockType.Typed<LightningRod> WAXED_OXIDIZED_LIGHTNING_ROD = getBlockType("waxed_oxidized_lightning_rod");
     BlockType.Typed<BlockData> DRIPSTONE_BLOCK = getBlockType("dripstone_block");
+    /**
+     * BlockData: {@link Icicle}
+     */
+    BlockType.Typed<Icicle> ICICLE = getBlockType("icicle");
     /**
      * BlockData: {@link PointedDripstone}
      */

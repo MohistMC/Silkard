@@ -13,7 +13,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.item.equipment.Equippable;
 import org.bukkit.NamespacedKey;
@@ -75,7 +74,7 @@ public final class CraftEquippableComponent implements EquippableComponent {
         }
 
         this.handle = new Equippable(slot,
-                (equipSound != null) ? CraftSound.bukkitToMinecraftHolder(equipSound) : SoundEvents.ARMOR_EQUIP_GENERIC,
+                Optional.ofNullable(equipSound).map(CraftSound::bukkitToMinecraftHolder),
                 Optional.ofNullable(model).map(Identifier::parse).map((k) -> ResourceKey.create(EquipmentAssets.ROOT_ID, k)),
                 Optional.ofNullable(cameraOverlay).map(Identifier::parse),
                 Optional.ofNullable(allowedEntities),
@@ -84,7 +83,7 @@ public final class CraftEquippableComponent implements EquippableComponent {
                 (damageOnHurt != null) ? damageOnHurt : true,
                 (equipOnInteract != null) ? equipOnInteract : true,
                 canBeSheared,
-                (shearSound != null) ? CraftSound.bukkitToMinecraftHolder(shearSound) : BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.SHEARS_SNIP)
+                Optional.ofNullable(shearSound).map(CraftSound::bukkitToMinecraftHolder)
         );
     }
 
@@ -135,12 +134,12 @@ public final class CraftEquippableComponent implements EquippableComponent {
 
     @Override
     public Sound getEquipSound() {
-        return CraftSound.minecraftToBukkit(handle.equipSound().value());
+        return handle.equipSound().map(CraftSound::minecraftHolderToBukkit).orElse(null);
     }
 
     @Override
     public void setEquipSound(Sound sound) {
-        handle = new Equippable(handle.slot(), (sound != null) ? CraftSound.bukkitToMinecraftHolder(sound) : SoundEvents.ARMOR_EQUIP_GENERIC, handle.assetId(), handle.cameraOverlay(), handle.allowedEntities(), handle.dispensable(), handle.swappable(), handle.damageOnHurt(), handle.equipOnInteract(), handle.canBeSheared(), handle.shearingSound());
+        handle = new Equippable(handle.slot(), Optional.ofNullable(sound).map(CraftSound::bukkitToMinecraftHolder), handle.assetId(), handle.cameraOverlay(), handle.allowedEntities(), handle.dispensable(), handle.swappable(), handle.damageOnHurt(), handle.equipOnInteract(), handle.canBeSheared(), handle.shearingSound());
     }
 
     @Override
@@ -246,12 +245,12 @@ public final class CraftEquippableComponent implements EquippableComponent {
 
     @Override
     public Sound getShearingSound() {
-        return CraftSound.minecraftToBukkit(handle.shearingSound().value());
+        return handle.shearingSound().map(CraftSound::minecraftHolderToBukkit).orElse(null);
     }
 
     @Override
     public void setShearingSound(Sound sound) {
-        handle = new Equippable(handle.slot(), handle.equipSound(), handle.assetId(), handle.cameraOverlay(), handle.allowedEntities(), handle.dispensable(), handle.swappable(), handle.damageOnHurt(), handle.equipOnInteract(), handle.canBeSheared(), (sound != null) ? CraftSound.bukkitToMinecraftHolder(sound) : BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.SHEARS_SNIP));
+        handle = new Equippable(handle.slot(), handle.equipSound(), handle.assetId(), handle.cameraOverlay(), handle.allowedEntities(), handle.dispensable(), handle.swappable(), handle.damageOnHurt(), handle.equipOnInteract(), handle.canBeSheared(), Optional.ofNullable(sound).map(CraftSound::bukkitToMinecraftHolder));
     }
 
     @Override

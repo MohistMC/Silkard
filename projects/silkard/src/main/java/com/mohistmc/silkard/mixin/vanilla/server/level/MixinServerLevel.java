@@ -422,10 +422,11 @@ public abstract class MixinServerLevel implements ContextServerLevel {
         }
 
         ParticleOptions particleoptions2 = serverexplosion.isSmall() ? smallExplosionParticles : largeExplosionParticles;
+        java.util.Optional<Holder<SoundEvent>> sound = source != null && source.isSilent() ? java.util.Optional.empty() : java.util.Optional.ofNullable(explosionSound);
 
         for (ServerPlayer serverplayer : this.players) {
             if (serverplayer.distanceToSqr(vec3) < 4096.0D) {
-                serverplayer.connection.send(new net.minecraft.network.protocol.game.ClientboundExplodePacket(vec3, r, i, java.util.Optional.ofNullable(serverexplosion.getHitPlayers().get(serverplayer)), particleoptions2, explosionSound, blockParticles, source == null || !source.isSilent()));
+                serverplayer.connection.send(new net.minecraft.network.protocol.game.ClientboundExplodePacket(vec3, r, i, java.util.Optional.ofNullable(particleoptions2), sound, blockParticles));
             }
         }
 

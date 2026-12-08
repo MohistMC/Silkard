@@ -43,7 +43,7 @@ public class MixinLargeFireball {
     }
 
     // CraftBukkit - ExplosionPrimeEvent; 'this' is passed as source so the damage cause is known
-    @Redirect(method = "onHit", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;explode(Lnet/minecraft/world/entity/Entity;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;)V"))
+    @Redirect(method = "explode", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;explode(Lnet/minecraft/world/entity/Entity;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;)V"))
     private void silkard$explode(Level level, Entity entity, double x, double y, double z, float power, boolean fire, Level.ExplosionInteraction interaction) {
         ExplosionPrimeEvent event = CraftEventFactory.callExplosionPrimeEvent((org.bukkit.entity.Explosive) entity.getBukkitEntity());
 

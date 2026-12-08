@@ -36,8 +36,8 @@ public class MixinWitherSkull {
         return ((ContextLivingEntity) instance).addEffect(effect, source, EntityPotionEffectEvent.Cause.ATTACK);
     }
 
-    @Redirect(method = "onHit", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;explode(Lnet/minecraft/world/entity/Entity;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;)V"))
-    private void silkard$explode(Level instance, Entity source, double x, double y, double z, float radius, boolean fire, ExplosionInteraction interaction, HitResult hitResult) {
+    @Redirect(method = "explode", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;explode(Lnet/minecraft/world/entity/Entity;DDDFZLnet/minecraft/world/level/Level$ExplosionInteraction;)V"))
+    private void silkard$explode(Level instance, Entity source, double x, double y, double z, float radius, boolean fire, ExplosionInteraction interaction) {
         ExplosionPrimeEvent event = new ExplosionPrimeEvent(((WitherSkull) (Object) this).getBukkitEntity(), radius, fire);
         ((WitherSkull) (Object) this).level().getCraftServer().getPluginManager().callEvent(event);
         if (!event.isCancelled()) {
@@ -45,8 +45,8 @@ public class MixinWitherSkull {
         }
     }
 
-    @Redirect(method = "onHit", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/projectile/hurtingprojectile/WitherSkull;discard()V"))
-    private void silkard$discard(WitherSkull instance, HitResult hitResult) {
+    @Redirect(method = "explode", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/projectile/hurtingprojectile/WitherSkull;discard()V"))
+    private void silkard$discard(WitherSkull instance) {
         ((ContextEntity) (Object) instance).discard(EntityRemoveEvent.Cause.HIT);
     }
     // CraftBukkit end

@@ -17,6 +17,7 @@ import net.minecraft.core.component.PatchedDataComponentMap;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stat;
 import net.minecraft.stats.Stats;
@@ -34,7 +35,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.WitherSkullBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
@@ -276,8 +277,11 @@ public abstract class MixinItemStack implements ContextItemStack {
                     }
 
                     if (this.getItem() instanceof BlockItem blockItem) {
-                        SoundType soundtype = blockItem.getBlock().defaultBlockState().getSoundType();
-                        world.playSound(player, blockpos, soundtype.getPlaceSound(), SoundSource.BLOCKS, (soundtype.getVolume() + 1.0F) / 2.0F, soundtype.getPitch() * 0.8F);
+                        BlockSoundSet blocksoundset = blockItem.getBlock().defaultBlockState().getSounds(world);
+                        Holder<SoundEvent> holder = blocksoundset.placeSound().orElse(null);
+                        if (holder != null) {
+                            world.playSound(player, blockpos, holder, SoundSource.BLOCKS, (blocksoundset.volume() + 1.0F) / 2.0F, blocksoundset.pitch() * 0.8F);
+                        }
                     }
 
                     player.awardStat(Stats.ITEM_USED.get(item));

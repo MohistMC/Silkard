@@ -78,12 +78,12 @@ public abstract class MixinWitherBoss extends Monster {
     // CraftBukkit end
 
     // CraftBukkit start - EntityRegainHealthEvent
-    @Redirect(method = "customServerAiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/boss/wither/WitherBoss;heal(F)V", ordinal = 0))
+    @Redirect(method = "customServerAiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/boss/wither/WitherBoss;healNaturally(F)V", ordinal = 0))
     private void silkard$healSpawn(WitherBoss entity, float amount) {
         ((ContextLivingEntity) (Object) this).heal(amount, EntityRegainHealthEvent.RegainReason.WITHER_SPAWN);
     }
 
-    @Redirect(method = "customServerAiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/boss/wither/WitherBoss;heal(F)V", ordinal = 1))
+    @Redirect(method = "customServerAiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/boss/wither/WitherBoss;healNaturally(F)V", ordinal = 1))
     private void silkard$healRegen(WitherBoss entity, float amount) {
         ((ContextLivingEntity) (Object) this).heal(amount, EntityRegainHealthEvent.RegainReason.REGEN);
     }

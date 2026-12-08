@@ -55,7 +55,7 @@ public class MixinCommandSourceStack implements ContextCommandSourceStack {
     }
 
     @ModifyExpressionValue(method = "broadcastToAdmins", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/players/PlayerList;isOp(Lnet/minecraft/server/players/NameAndId;)Z"))
-    private boolean silkard$broadcastToAdmins(boolean original, @Local(name = "player") ServerPlayer player) {
+    private static boolean silkard$broadcastToAdmins(boolean original, @Local(ordinal = 0) ServerPlayer player) {
         return player.getBukkitEntity().hasPermission("minecraft.admin.command_feedback");
     }
 

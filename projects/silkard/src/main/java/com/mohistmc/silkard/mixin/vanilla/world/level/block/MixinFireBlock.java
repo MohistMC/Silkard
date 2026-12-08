@@ -6,11 +6,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.TntBlock;
@@ -46,11 +44,6 @@ public abstract class MixinFireBlock implements ContextFireBlock {
         throw new AssertionError();
     }
 
-    @Shadow
-    private static int getFireTickDelay(RandomSource random) {
-        throw new AssertionError();
-    }
-
     @Unique
     private BlockPos silkard$sourcePos;
 
@@ -76,16 +69,6 @@ public abstract class MixinFireBlock implements ContextFireBlock {
             }
         }
         return this.getStateWithAge(level, pos, state.getValue(FireBlock.AGE));
-    }
-
-    // CraftBukkit - context aware placement
-    @Overwrite
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
-        level.scheduleTick(pos, (Block) (Object) this, getFireTickDelay(level.getRandom()));
-    }
-
-    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston, UseOnContext context) {
-        this.onPlace(state, level, pos, oldState, movedByPiston);
     }
 
     // CraftBukkit - extinguish through fireExtinguished whenever the block is removed during a tick

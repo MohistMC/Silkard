@@ -47,12 +47,12 @@ public class MixinAbstractHorse implements ContextAbstractHorse {
         return original;
     }
 
-    @Redirect(method = "handleEating", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/animal/equine/AbstractHorse;heal(F)V"))
+    @Redirect(method = "handleEating", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/animal/equine/AbstractHorse;healNaturally(F)V"))
     private void silkard$eatingHeal(AbstractHorse instance, float amount) {
         ((ContextLivingEntity) (Object) instance).heal(amount, EntityRegainHealthEvent.RegainReason.EATING);
     }
 
-    @Redirect(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/animal/equine/AbstractHorse;heal(F)V"))
+    @Redirect(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/animal/equine/AbstractHorse;healNaturally(F)V"))
     private void silkard$regenHeal(AbstractHorse instance, float amount) {
         ((ContextLivingEntity) (Object) instance).heal(amount, EntityRegainHealthEvent.RegainReason.REGEN);
     }

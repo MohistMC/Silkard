@@ -67,7 +67,7 @@ public abstract class MixinAllay extends PathfinderMob implements ContextAllay {
         this.forceDancing = forceDancing;
     }
 
-    @Redirect(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/animal/allay/Allay;heal(F)V"))
+    @Redirect(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/animal/allay/Allay;healNaturally(F)V"))
     private void silkard$heal(Allay instance, float amount) {
         instance.heal(amount, EntityRegainHealthEvent.RegainReason.REGEN); // CraftBukkit
     }

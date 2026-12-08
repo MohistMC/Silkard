@@ -68,7 +68,6 @@ public enum Particle implements Keyed, RegistryAware {
      * Uses {@link Particle.DustOptions} as DataType
      */
     DUST("dust", DustOptions.class),
-    ITEM_SNOWBALL("item_snowball"),
     ITEM_SLIME("item_slime"),
     HEART("heart"),
     /**
@@ -96,8 +95,14 @@ public enum Particle implements Keyed, RegistryAware {
     SPIT("spit"),
     SQUID_INK("squid_ink"),
     BUBBLE_POP("bubble_pop"),
-    CURRENT_DOWN("current_down"),
-    BUBBLE_COLUMN_UP("bubble_column_up"),
+    /**
+     * Uses {@link Float} as DataType
+     */
+    CURRENT_DOWN("current_down", Float.class),
+    /**
+     * Uses {@link Float} as DataType
+     */
+    BUBBLE_COLUMN_UP("bubble_column_up", Float.class),
     NAUTILUS("nautilus"),
     DOLPHIN("dolphin"),
     SNEEZE("sneeze"),
@@ -205,6 +210,7 @@ public enum Particle implements Keyed, RegistryAware {
     COPPER_FIRE_FLAME("copper_fire_flame"),
     PAUSE_MOB_GROWTH("pause_mob_growth"),
     RESET_MOB_GROWTH("reset_mob_growth"),
+    FREEZING("freezing")
     ;
 
     private NamespacedKey key;

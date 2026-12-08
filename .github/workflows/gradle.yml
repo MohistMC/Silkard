@@ -9,9 +9,9 @@ name: Build
 
 on:
   push:
-    branches: [ "26.3" ]
+    branches: [ "26.4" ]
   pull_request:
-    branches: [ "26.3" ]
+    branches: [ "26.4" ]
 
 jobs:
   build:
@@ -41,5 +41,5 @@ jobs:
     - name: Upload a Build Artifact
       uses: actions/upload-artifact@v7
       with:
-        name: silkard-26.3-server
+        name: silkard-26.4-server
         path: build/libs/*-server.jar

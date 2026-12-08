@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 public class MixinEffectCommands {
 
     // CraftBukkit start - fire EntityPotionEffectEvent with COMMAND cause
-    @Redirect(method = "giveEffect", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;addEffect(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)Z"))
+    @Redirect(method = "addEffects", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;addEffect(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)Z"))
     private static boolean silkard$addEffect(LivingEntity livingentity, MobEffectInstance mobeffectinstance, net.minecraft.world.entity.Entity entity) {
         return ((ContextLivingEntity) livingentity).addEffect(mobeffectinstance, entity, EntityPotionEffectEvent.Cause.COMMAND);
     }
@@ -29,7 +29,7 @@ public class MixinEffectCommands {
         return ((ContextLivingEntity) livingentity).removeAllEffects(EntityPotionEffectEvent.Cause.COMMAND);
     }
 
-    @Redirect(method = "clearEffect", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;removeEffect(Lnet/minecraft/core/Holder;)Z"))
+    @Redirect(method = "removeEffects", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;removeEffect(Lnet/minecraft/core/Holder;)Z"))
     private static boolean silkard$removeEffect(LivingEntity livingentity, Holder<MobEffect> holder) {
         return ((ContextLivingEntity) livingentity).removeEffect(holder, EntityPotionEffectEvent.Cause.COMMAND);
     }

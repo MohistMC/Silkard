@@ -24,9 +24,4 @@ public class MixinAbstractWindCharge {
     private static void silkard$discardHit(AbstractWindCharge entity) {
         ((ContextEntity) (Object) entity).discard(EntityRemoveEvent.Cause.HIT);
     }
-
-    @Redirect(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/projectile/hurtingprojectile/windcharge/AbstractWindCharge;discard()V"))
-    private static void silkard$discardOutOfWorld(AbstractWindCharge entity) {
-        ((ContextEntity) (Object) entity).discard(EntityRemoveEvent.Cause.OUT_OF_WORLD);
-    }
 }

@@ -43,10 +43,6 @@ public class MixinSculkShriekerBlock implements ContextBlock {
     // CraftBukkit end
 
     // CraftBukkit start - Delegate to getExpDrop
-    @Overwrite
-    protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience) {
-    }
-
     public int getExpDrop(BlockState state, ServerLevel level, BlockPos pos, ItemStack tool, boolean dropExperience) {
         if (dropExperience) {
             return this.silkard$tryDropExperience(level, pos, tool, ConstantInt.of(5));

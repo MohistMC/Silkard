@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -347,10 +348,16 @@ public class CraftPlayer extends CraftHumanEntity implements Player {
 
     @Override
     public void transfer(String host, int port) {
+        transfer(host, port, Collections.emptyMap());
+    }
+
+    @Override
+    public void transfer(String host, int port, Map<String, String> properties) {
         Preconditions.checkArgument(host != null, "Host cannot be null");
+        Preconditions.checkArgument(properties != null, "Properties cannot be null");
         Preconditions.checkState(getHandle().silkard$transferCookieConnection().getProtocol() == ConnectionProtocol.CONFIGURATION || getHandle().silkard$transferCookieConnection().getProtocol() == ConnectionProtocol.PLAY, "Can only transfer in CONFIGURATION or PLAY protocol.");
 
-        getHandle().silkard$transferCookieConnection().sendPacket(new ClientboundTransferPacket(host, port));
+        getHandle().silkard$transferCookieConnection().sendPacket(new ClientboundTransferPacket(host, port, properties));
     }
 
     @Override

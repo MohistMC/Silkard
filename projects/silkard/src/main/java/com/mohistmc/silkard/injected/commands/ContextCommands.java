@@ -1,8 +1,8 @@
 package com.mohistmc.silkard.injected.commands;
 
 import com.mohistmc.silkard.util.ContextStateException;
-import com.mojang.brigadier.ParseResults;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ParseBox;
 
 public interface ContextCommands {
 
@@ -14,7 +14,7 @@ public interface ContextCommands {
         throw new ContextStateException("Not implemented");
     }
 
-    default void performCommand(ParseResults<CommandSourceStack> command, String commandString, String label) {
+    default void performCommand(CommandSourceStack sender, ParseBox.Result command, String commandString, String label) {
         throw new ContextStateException("Not implemented");
     }
 }

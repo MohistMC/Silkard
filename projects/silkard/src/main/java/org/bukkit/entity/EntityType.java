@@ -346,6 +346,8 @@ public enum EntityType implements Keyed, Translatable, RegistryAware {
     ZOMBIE_NAUTILUS("zombie_nautilus", ZombieNautilus.class, -1),
     SULFUR_CUBE("sulfur_cube", SulfurCube.class, -1),
     CUSHION("cushion", Cushion.class, -1),
+    ICE_BALL("ice_ball", IceBall.class, -1),
+    FROSTBITE("frostbite", Frostbite.class, -1),
     /**
      * A fishing line and bobber.
      */

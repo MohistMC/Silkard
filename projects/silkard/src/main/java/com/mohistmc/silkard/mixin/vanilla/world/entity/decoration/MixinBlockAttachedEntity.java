@@ -57,7 +57,7 @@ public abstract class MixinBlockAttachedEntity {
         }
     }
 
-    @Inject(method = "hurtServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/decoration/BlockAttachedEntity;kill(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;)V"), cancellable = true)
+    @Inject(method = "hurtServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/decoration/BlockAttachedEntity;kill(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;)V"), cancellable = true)
     private void silkard$hangingBreakByEntity(ServerLevel level, DamageSource source, float damage, CallbackInfoReturnable<Boolean> cir) {
         Entity damager = source.isDirect() ? source.getDirectEntity() : source.getEntity();
         HangingBreakEvent event;

@@ -48,7 +48,7 @@ public class MixinStructureTemplate implements ContextStructureTemplate {
         // CraftBukkit end
     }
 
-    @Inject(method = "load", at = @At("TAIL"))
+    @Inject(method = "loadFrom", at = @At("TAIL"))
     private void silkard_bukkitLoad(HolderGetter<Block> blockLookup, CompoundTag tag, CallbackInfo ci) {
         // CraftBukkit start - PDC
         Tag base = tag.get("BukkitValues");

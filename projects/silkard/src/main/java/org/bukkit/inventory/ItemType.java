@@ -105,6 +105,18 @@ public interface ItemType extends Keyed, Translatable, RegistryAware {
     ItemType.Typed<ItemMeta> COBBLED_DEEPSLATE = getItemType("cobbled_deepslate");
     ItemType.Typed<ItemMeta> POLISHED_DEEPSLATE = getItemType("polished_deepslate");
     ItemType.Typed<ItemMeta> CALCITE = getItemType("calcite");
+    ItemType.Typed<ItemMeta> CALCITE_PILLAR = getItemType("calcite_pillar");
+    ItemType.Typed<ItemMeta> CALCITE_SLAB = getItemType("calcite_slab");
+    ItemType.Typed<ItemMeta> CALCITE_STAIRS = getItemType("calcite_stairs");
+    ItemType.Typed<ItemMeta> CALCITE_WALL = getItemType("calcite_wall");
+    ItemType.Typed<ItemMeta> POLISHED_CALCITE = getItemType("polished_calcite");
+    ItemType.Typed<ItemMeta> POLISHED_CALCITE_SLAB = getItemType("polished_calcite_slab");
+    ItemType.Typed<ItemMeta> POLISHED_CALCITE_STAIRS = getItemType("polished_calcite_stairs");
+    ItemType.Typed<ItemMeta> POLISHED_CALCITE_WALL = getItemType("polished_calcite_wall");
+    ItemType.Typed<ItemMeta> POLISHED_CALCITE_BRICKS = getItemType("polished_calcite_bricks");
+    ItemType.Typed<ItemMeta> POLISHED_CALCITE_BRICK_SLAB = getItemType("polished_calcite_brick_slab");
+    ItemType.Typed<ItemMeta> POLISHED_CALCITE_BRICK_STAIRS = getItemType("polished_calcite_brick_stairs");
+    ItemType.Typed<ItemMeta> POLISHED_CALCITE_BRICK_WALL = getItemType("polished_calcite_brick_wall");
     ItemType.Typed<ItemMeta> TUFF = getItemType("tuff");
     ItemType.Typed<ItemMeta> TUFF_SLAB = getItemType("tuff_slab");
     ItemType.Typed<ItemMeta> TUFF_STAIRS = getItemType("tuff_stairs");
@@ -572,6 +584,10 @@ public interface ItemType extends Keyed, Translatable, RegistryAware {
     ItemType.Typed<ItemMeta> SNOW = getItemType("snow");
     ItemType.Typed<ItemMeta> ICE = getItemType("ice");
     ItemType.Typed<ItemMeta> SNOW_BLOCK = getItemType("snow_block");
+    ItemType.Typed<ItemMeta> SNOW_BRICKS = getItemType("snow_bricks");
+    ItemType.Typed<ItemMeta> SNOW_BRICK_STAIRS = getItemType("snow_brick_stairs");
+    ItemType.Typed<ItemMeta> SNOW_BRICK_SLAB = getItemType("snow_brick_slab");
+    ItemType.Typed<ItemMeta> SNOW_BRICK_WALL = getItemType("snow_brick_wall");
     ItemType.Typed<ItemMeta> CACTUS = getItemType("cactus");
     ItemType.Typed<ItemMeta> CACTUS_FLOWER = getItemType("cactus_flower");
     ItemType.Typed<ItemMeta> CLAY = getItemType("clay");
@@ -675,6 +691,7 @@ public interface ItemType extends Keyed, Translatable, RegistryAware {
      * ItemMeta: {@link BlockStateMeta}
      */
     ItemType.Typed<BlockStateMeta> SCULK_SHRIEKER = getItemType("sculk_shrieker");
+    ItemType.Typed<ItemMeta> CHISELED_SOULSHALE = getItemType("chiseled_soulshale");
     /**
      * ItemMeta: {@link BlockStateMeta}
      */
@@ -778,6 +795,11 @@ public interface ItemType extends Keyed, Translatable, RegistryAware {
     ItemType.Typed<ItemMeta> BLACK_CARPET = getItemType("black_carpet");
     ItemType.Typed<ItemMeta> TERRACOTTA = getItemType("terracotta");
     ItemType.Typed<ItemMeta> PACKED_ICE = getItemType("packed_ice");
+    ItemType.Typed<ItemMeta> PACKED_ICE_BRICKS = getItemType("packed_ice_bricks");
+    ItemType.Typed<ItemMeta> PACKED_ICE_BRICK_SLAB = getItemType("packed_ice_brick_slab");
+    ItemType.Typed<ItemMeta> PACKED_ICE_BRICK_STAIRS = getItemType("packed_ice_brick_stairs");
+    ItemType.Typed<ItemMeta> PACKED_ICE_BRICK_WALL = getItemType("packed_ice_brick_wall");
+    ItemType.Typed<ItemMeta> CHISELED_PACKED_ICE = getItemType("chiseled_packed_ice");
     ItemType.Typed<ItemMeta> DIRT_PATH = getItemType("dirt_path");
     ItemType.Typed<ItemMeta> SUNFLOWER = getItemType("sunflower");
     ItemType.Typed<ItemMeta> LILAC = getItemType("lilac");
@@ -1024,6 +1046,7 @@ public interface ItemType extends Keyed, Translatable, RegistryAware {
     ItemType.Typed<ItemMeta> DEAD_FIRE_CORAL_FAN = getItemType("dead_fire_coral_fan");
     ItemType.Typed<ItemMeta> DEAD_HORN_CORAL_FAN = getItemType("dead_horn_coral_fan");
     ItemType.Typed<ItemMeta> BLUE_ICE = getItemType("blue_ice");
+    ItemType.Typed<ItemMeta> BRITTLE_ICE = getItemType("brittle_ice");
     ItemType.Typed<ItemMeta> CONDUIT = getItemType("conduit");
     ItemType.Typed<ItemMeta> POLISHED_GRANITE_STAIRS = getItemType("polished_granite_stairs");
     ItemType.Typed<ItemMeta> SMOOTH_RED_SANDSTONE_STAIRS = getItemType("smooth_red_sandstone_stairs");
@@ -1577,6 +1600,7 @@ public interface ItemType extends Keyed, Translatable, RegistryAware {
     ItemType.Typed<ItemMeta> LAVA_BUCKET = getItemType("lava_bucket");
     ItemType.Typed<ItemMeta> POWDER_SNOW_BUCKET = getItemType("powder_snow_bucket");
     ItemType.Typed<ItemMeta> SNOWBALL = getItemType("snowball");
+    ItemType.Typed<ItemMeta> ICE_BALL = getItemType("ice_ball");
     ItemType.Typed<ItemMeta> LEATHER = getItemType("leather");
     ItemType.Typed<ItemMeta> MILK_BUCKET = getItemType("milk_bucket");
     ItemType.Typed<ItemMeta> PUFFERFISH_BUCKET = getItemType("pufferfish_bucket");
@@ -1749,22 +1773,70 @@ public interface ItemType extends Keyed, Translatable, RegistryAware {
      * ItemMeta: {@link MapMeta}
      */
     ItemType.Typed<MapMeta> FILLED_MAP = getItemType("filled_map");
-    ItemType.Typed<ItemMeta> OCEAN_MONUMENT_MAP = getItemType("ocean_monument_map");
-    ItemType.Typed<ItemMeta> WOODLAND_MANSION_MAP = getItemType("woodland_mansion_map");
-    ItemType.Typed<ItemMeta> BURIED_TRIAL_CHAMBERS_MAP = getItemType("buried_trial_chambers_map");
-    ItemType.Typed<ItemMeta> JUNGLE_PYRAMID_MAP = getItemType("jungle_pyramid_map");
-    ItemType.Typed<ItemMeta> SWAMP_HUT_MAP = getItemType("swamp_hut_map");
-    ItemType.Typed<ItemMeta> DESERT_VILLAGE_MAP = getItemType("desert_village_map");
-    ItemType.Typed<ItemMeta> PLAINS_VILLAGE_MAP = getItemType("plains_village_map");
-    ItemType.Typed<ItemMeta> SAVANNA_VILLAGE_MAP = getItemType("savanna_village_map");
-    ItemType.Typed<ItemMeta> SNOWY_VILLAGE_MAP = getItemType("snowy_village_map");
-    ItemType.Typed<ItemMeta> TAIGA_VILLAGE_MAP = getItemType("taiga_village_map");
-    ItemType.Typed<ItemMeta> BURIED_TREASURE_MAP = getItemType("buried_treasure_map");
-    ItemType.Typed<ItemMeta> BURIED_ANCIENT_CITY_MAP = getItemType("buried_ancient_city_map");
-    ItemType.Typed<ItemMeta> BURIED_MINESHAFT_MAP = getItemType("buried_mineshaft_map");
-    ItemType.Typed<ItemMeta> DESERT_PYRAMID_MAP = getItemType("desert_pyramid_map");
-    ItemType.Typed<ItemMeta> ABANDONED_CAMP_MAP = getItemType("abandoned_camp_map");
-    ItemType.Typed<ItemMeta> WARM_OCEAN_RUINS_MAP = getItemType("warm_ocean_ruins_map");
+    /**
+     * ItemMeta: {@link MapMeta}
+     */
+    ItemType.Typed<MapMeta> OCEAN_MONUMENT_MAP = getItemType("ocean_monument_map");
+    /**
+     * ItemMeta: {@link MapMeta}
+     */
+    ItemType.Typed<MapMeta> WOODLAND_MANSION_MAP = getItemType("woodland_mansion_map");
+    /**
+     * ItemMeta: {@link MapMeta}
+     */
+    ItemType.Typed<MapMeta> BURIED_TRIAL_CHAMBERS_MAP = getItemType("buried_trial_chambers_map");
+    /**
+     * ItemMeta: {@link MapMeta}
+     */
+    ItemType.Typed<MapMeta> JUNGLE_PYRAMID_MAP = getItemType("jungle_pyramid_map");
+    /**
+     * ItemMeta: {@link MapMeta}
+     */
+    ItemType.Typed<MapMeta> SWAMP_HUT_MAP = getItemType("swamp_hut_map");
+    /**
+     * ItemMeta: {@link MapMeta}
+     */
+    ItemType.Typed<MapMeta> DESERT_VILLAGE_MAP = getItemType("desert_village_map");
+    /**
+     * ItemMeta: {@link MapMeta}
+     */
+    ItemType.Typed<MapMeta> PLAINS_VILLAGE_MAP = getItemType("plains_village_map");
+    /**
+     * ItemMeta: {@link MapMeta}
+     */
+    ItemType.Typed<MapMeta> SAVANNA_VILLAGE_MAP = getItemType("savanna_village_map");
+    /**
+     * ItemMeta: {@link MapMeta}
+     */
+    ItemType.Typed<MapMeta> SNOWY_VILLAGE_MAP = getItemType("snowy_village_map");
+    /**
+     * ItemMeta: {@link MapMeta}
+     */
+    ItemType.Typed<MapMeta> TAIGA_VILLAGE_MAP = getItemType("taiga_village_map");
+    /**
+     * ItemMeta: {@link MapMeta}
+     */
+    ItemType.Typed<MapMeta> BURIED_TREASURE_MAP = getItemType("buried_treasure_map");
+    /**
+     * ItemMeta: {@link MapMeta}
+     */
+    ItemType.Typed<MapMeta> BURIED_ANCIENT_CITY_MAP = getItemType("buried_ancient_city_map");
+    /**
+     * ItemMeta: {@link MapMeta}
+     */
+    ItemType.Typed<MapMeta> BURIED_MINESHAFT_MAP = getItemType("buried_mineshaft_map");
+    /**
+     * ItemMeta: {@link MapMeta}
+     */
+    ItemType.Typed<MapMeta> DESERT_PYRAMID_MAP = getItemType("desert_pyramid_map");
+    /**
+     * ItemMeta: {@link MapMeta}
+     */
+    ItemType.Typed<MapMeta> ABANDONED_CAMP_MAP = getItemType("abandoned_camp_map");
+    /**
+     * ItemMeta: {@link MapMeta}
+     */
+    ItemType.Typed<MapMeta> WARM_OCEAN_RUINS_MAP = getItemType("warm_ocean_ruins_map");
     ItemType.Typed<ItemMeta> SHEARS = getItemType("shears");
     ItemType.Typed<ItemMeta> MELON_SLICE = getItemType("melon_slice");
     ItemType.Typed<ItemMeta> DRIED_KELP = getItemType("dried_kelp");
@@ -1980,6 +2052,10 @@ public interface ItemType extends Keyed, Translatable, RegistryAware {
      * ItemMeta: {@link SpawnEggMeta}
      */
     ItemType.Typed<SpawnEggMeta> DROWNED_SPAWN_EGG = getItemType("drowned_spawn_egg");
+    /**
+     * ItemMeta: {@link SpawnEggMeta}
+     */
+    ItemType.Typed<SpawnEggMeta> FROSTBITE_SPAWN_EGG = getItemType("frostbite_spawn_egg");
     /**
      * ItemMeta: {@link SpawnEggMeta}
      */
@@ -2350,6 +2426,7 @@ public interface ItemType extends Keyed, Translatable, RegistryAware {
     ItemType.Typed<ItemMeta> MUSIC_DISC_CREATOR = getItemType("music_disc_creator");
     ItemType.Typed<ItemMeta> MUSIC_DISC_CREATOR_MUSIC_BOX = getItemType("music_disc_creator_music_box");
     ItemType.Typed<ItemMeta> MUSIC_DISC_FAR = getItemType("music_disc_far");
+    ItemType.Typed<ItemMeta> MUSIC_DISC_FLURRY = getItemType("music_disc_flurry");
     ItemType.Typed<ItemMeta> MUSIC_DISC_LAVA_CHICKEN = getItemType("music_disc_lava_chicken");
     ItemType.Typed<ItemMeta> MUSIC_DISC_MALL = getItemType("music_disc_mall");
     ItemType.Typed<ItemMeta> MUSIC_DISC_MELLOHI = getItemType("music_disc_mellohi");
@@ -2486,6 +2563,8 @@ public interface ItemType extends Keyed, Translatable, RegistryAware {
     ItemType.Typed<ItemMeta> MEDIUM_AMETHYST_BUD = getItemType("medium_amethyst_bud");
     ItemType.Typed<ItemMeta> LARGE_AMETHYST_BUD = getItemType("large_amethyst_bud");
     ItemType.Typed<ItemMeta> AMETHYST_CLUSTER = getItemType("amethyst_cluster");
+    ItemType.Typed<ItemMeta> ICE_CRYSTAL = getItemType("ice_crystal");
+    ItemType.Typed<ItemMeta> ICICLE = getItemType("icicle");
     ItemType.Typed<ItemMeta> POINTED_DRIPSTONE = getItemType("pointed_dripstone");
     ItemType.Typed<ItemMeta> SULFUR_SPIKE = getItemType("sulfur_spike");
     ItemType.Typed<ItemMeta> OCHRE_FROGLIGHT = getItemType("ochre_froglight");

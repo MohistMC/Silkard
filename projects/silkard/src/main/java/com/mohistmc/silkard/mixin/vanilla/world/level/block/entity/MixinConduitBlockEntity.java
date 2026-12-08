@@ -33,8 +33,8 @@ public class MixinConduitBlockEntity {
         return ((ContextLivingEntity) player).addEffect(effect, EntityPotionEffectEvent.Cause.CONDUIT);
     }
 
-    @WrapWithCondition(method = "updateAndAttackTarget", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;playSound(Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
-    private static boolean silkard$skipAttachSound(ServerLevel level, Entity entity, double x, double y, double z, net.minecraft.sounds.SoundEvent sound, SoundSource source, float volume, float pitch, ServerLevel methodLevel, BlockPos worldPosition, BlockState blockState, ConduitBlockEntity entity2, boolean isActive) {
+    @WrapWithCondition(method = "updateAndAttackTarget", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;playSound(Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;)V"))
+    private static boolean silkard$skipAttachSound(ServerLevel level, Entity entity, double x, double y, double z, net.minecraft.sounds.SoundEvent sound, SoundSource source, ServerLevel methodLevel, BlockPos worldPosition, BlockState blockState, ConduitBlockEntity entity2, boolean isActive) {
         return false;
     }
 

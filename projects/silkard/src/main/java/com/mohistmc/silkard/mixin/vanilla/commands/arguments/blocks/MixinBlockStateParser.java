@@ -13,8 +13,8 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(BlockStateParser.class)
 public class MixinBlockStateParser {
 
-    @Redirect(method = "<init>", at = @At(value = "INVOKE", target = "Lcom/google/common/collect/Maps;newHashMap()Ljava/util/HashMap;", ordinal = 0))
-    private <K, V> java.util.HashMap<K, V> silkard$stableProperties() {
+    @Redirect(method = "<init>", at = @At(value = "NEW", target = "java/util/HashMap", ordinal = 0))
+    private static <K, V> java.util.HashMap<K, V> silkard$stableProperties() {
         return Maps.newLinkedHashMap(); // CraftBukkit - stable ordering for suggestions and parsing
     }
 }

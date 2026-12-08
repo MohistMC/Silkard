@@ -402,7 +402,7 @@ public abstract class MixinServerPlayer extends Player implements ContextServerP
         } else {
             this.pluginRainPosition -= 0.01F;
         }
-        this.pluginRainPosition = net.minecraft.util.Mth.clamp(this.pluginRainPosition, 0.0F, 1.0F);
+        this.pluginRainPosition = Math.clamp(this.pluginRainPosition, 0.0F, 1.0F);
     }
 
     @Override

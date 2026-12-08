@@ -128,7 +128,7 @@ public abstract class MixinCrafterBlock {
         if (!remaining.isEmpty()) {
             net.minecraft.world.phys.Vec3 centerPos = net.minecraft.world.phys.Vec3.atCenterOf(pos);
             net.minecraft.world.phys.Vec3 itemSpawnOffset = centerPos.relative(direction, 0.7);
-            net.minecraft.core.dispenser.DefaultDispenseItemBehavior.spawnItem(level, remaining, 6, direction, itemSpawnOffset);
+            net.minecraft.core.dispenser.DropItemDispenseBehavior.spawnItem(level, remaining, 6, direction, itemSpawnOffset);
 
             for (net.minecraft.server.level.ServerPlayer player : level.getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class, net.minecraft.world.phys.AABB.ofSize(centerPos, 17.0, 17.0, 17.0))) {
                 net.minecraft.advancements.triggers.CriteriaTriggers.CRAFTER_RECIPE_CRAFTED.trigger(player, recipe.id(), blockEntity.getItems());

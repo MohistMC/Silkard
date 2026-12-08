@@ -708,7 +708,7 @@ public abstract class MixinLivingEntity extends Entity implements ContextLivingE
         } else {
             angle = Math.PI;
         }
-        return blocksAttacks.resolveBlockedDamage(source, damage, angle);
+        return blocksAttacks.resolveBlockedDamage(source, damage, angle).orElse(0.0F);
     }
 
     @Unique

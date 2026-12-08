@@ -28,7 +28,7 @@ public class MixinAbstractCow {
     private PlayerBucketFillEvent silkard$milkEvent;
 
     // CraftBukkit - got milk?
-    @Inject(method = "mobInteract", cancellable = true, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;playSound(Lnet/minecraft/sounds/SoundEvent;FF)V"))
+    @Inject(method = "mobInteract", cancellable = true, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;playSound(Lnet/minecraft/sounds/SoundEvent;)V"))
     private void silkard$bucketFill(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
         AbstractCow self = (AbstractCow) (Object) this;
         this.silkard$milkEvent = CraftEventFactory.callPlayerBucketFillEvent(player.level(), player, self.blockPosition(), self.blockPosition(), null,

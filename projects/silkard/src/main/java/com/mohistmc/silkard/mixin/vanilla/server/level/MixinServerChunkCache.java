@@ -219,7 +219,7 @@ public abstract class MixinServerChunkCache implements ContextServerChunkCache {
         net.minecraft.server.level.ChunkResult<net.minecraft.world.level.chunk.ChunkAccess> result = future.join();
         net.minecraft.world.level.chunk.ChunkAccess chunk = result.orElse(null);
         if (chunk == null && loadOrGenerate) {
-            throw net.minecraft.util.Util.pauseInIde(new IllegalStateException("Chunk not there when requested: " + result.getError()));
+            throw net.minecraft.util.DevUtil.pauseInIde(new IllegalStateException("Chunk not there when requested: " + result.getError()));
         }
         this.storeInCache(pos, chunk, targetStatus);
         cir.setReturnValue(chunk);

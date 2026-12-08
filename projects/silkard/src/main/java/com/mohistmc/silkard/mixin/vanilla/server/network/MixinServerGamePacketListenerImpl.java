@@ -4,7 +4,6 @@ import com.mohistmc.silkard.injected.server.ContextMinecraftServer;
 import com.mohistmc.silkard.injected.server.network.ContextServerCommonPacketListenerImpl;
 import com.mohistmc.silkard.injected.server.network.ContextServerGamePacketListenerImpl;
 import com.mohistmc.silkard.injected.world.inventory.ContextAbstractContainerMenu;
-import com.mojang.brigadier.ParseResults;
 import java.util.Collections;
 import java.util.Map;
 import net.minecraft.commands.CommandSourceStack;
@@ -91,7 +90,7 @@ public class MixinServerGamePacketListenerImpl implements ContextServerGamePacke
     }
 
     @Shadow
-    private ParseResults<CommandSourceStack> parseCommand(String command) {
+    private net.minecraft.commands.ParseBox.Result parseCommand(String command) {
         throw new AssertionError();
     }
 
@@ -134,14 +133,14 @@ public class MixinServerGamePacketListenerImpl implements ContextServerGamePacke
         }
     }
 
-    @Redirect(method = "performUnsignedChatCommand(Ljava/lang/String;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;parseCommand(Ljava/lang/String;)Lcom/mojang/brigadier/ParseResults;"))
-    private ParseResults<CommandSourceStack> silkard$parseUnsigned(ServerGamePacketListenerImpl self, String command) {
+    @Redirect(method = "performUnsignedChatCommand(Ljava/lang/String;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;parseCommand(Ljava/lang/String;)Lnet/minecraft/commands/ParseBox$Result;"))
+    private net.minecraft.commands.ParseBox.Result silkard$parseUnsigned(ServerGamePacketListenerImpl self, String command) {
         return this.parseCommand(this.silkard$unsignedCommand != null ? this.silkard$unsignedCommand : command);
     }
 
-    @Redirect(method = "performUnsignedChatCommand(Ljava/lang/String;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/commands/Commands;performCommand(Lcom/mojang/brigadier/ParseResults;Ljava/lang/String;)V"))
-    private void silkard$performUnsigned(Commands commands, ParseResults<CommandSourceStack> results, String commandString) {
-        commands.performCommand(results, this.silkard$unsignedCommand != null ? this.silkard$unsignedCommand : commandString);
+    @Redirect(method = "performUnsignedChatCommand(Ljava/lang/String;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/commands/Commands;performCommand(Lnet/minecraft/commands/CommandSourceStack;Lnet/minecraft/commands/ParseBox$Result;Ljava/lang/String;)V"))
+    private void silkard$performUnsigned(CommandSourceStack source, net.minecraft.commands.ParseBox.Result results, String commandString) {
+        Commands.performCommand(source, results, this.silkard$unsignedCommand != null ? this.silkard$unsignedCommand : commandString);
     }
 
     @Inject(method = "performSignedChatCommand(Lnet/minecraft/network/protocol/game/ServerboundChatCommandSignedPacket;Lnet/minecraft/network/chat/LastSeenMessages;)V", at = @At("HEAD"), cancellable = true)
