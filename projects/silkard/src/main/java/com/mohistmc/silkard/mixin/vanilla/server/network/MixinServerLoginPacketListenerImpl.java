@@ -33,6 +33,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerLoginPacketListenerImpl.class)
@@ -227,12 +228,6 @@ public class MixinServerLoginPacketListenerImpl implements ContextServerLoginPac
         this.finishLoginAndWaitForClient(profile);
     }
 
-    // CraftBukkit - run on the server thread
-    @Inject(method = "handleLoginAcknowledgement", at = @At("HEAD"))
-    private void silkard$ensureLoginAckThread(ServerboundLoginAcknowledgedPacket packet, CallbackInfo ci) {
-        PacketUtils.ensureRunningOnSameThread(packet, (ServerLoginPacketListenerImpl & PacketProcessor.Handler) (Object) this, this.server.packetProcessor());
-    }
-
     // CraftBukkit - plugin cookie handling
     @Inject(method = "handleCookieResponse", at = @At("HEAD"), cancellable = true)
     private void silkard$cookieResponse(ServerboundCookieResponsePacket packet, CallbackInfo ci) {
@@ -242,10 +237,11 @@ public class MixinServerLoginPacketListenerImpl implements ContextServerLoginPac
         }
     }
 
-    // CraftBukkit - carry the already-created player into the configuration phase
-    @Inject(method = "handleLoginAcknowledgement", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerConfigurationPacketListenerImpl;startConfiguration()V", shift = At.Shift.BEFORE))
-    private void silkard$attachPlayerToConfiguration(ServerboundLoginAcknowledgedPacket packet, CallbackInfo ci, @Local(ordinal = 0) ServerConfigurationPacketListenerImpl listener) {
+    // CraftBukkit - switch protocol immediately, queue only the configuration methods for API events
+    @Redirect(method = "handleLoginAcknowledgement", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerConfigurationPacketListenerImpl;startConfiguration()V"))
+    private void silkard$queueStartConfiguration(ServerConfigurationPacketListenerImpl listener) {
         ((ContextServerCommonPacketListenerImpl) listener).silkard$setPlayer(this.silkard$player);
+        ((ContextMinecraftServer) this.server).silkard_processQueue().add(listener::startConfiguration);
     }
 
     @Override

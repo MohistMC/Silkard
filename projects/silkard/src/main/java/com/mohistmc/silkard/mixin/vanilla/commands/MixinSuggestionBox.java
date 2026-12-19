@@ -120,12 +120,19 @@ public abstract class MixinSuggestionBox {
             if (child.canUse(commandFilter)) {
                 ArgumentBuilder<S, ?> builder = child.createBuilder();
                 if (builder.getRedirect() != null) {
-                    builder.redirect(converted.get(builder.getRedirect()));
+                    // CraftBukkit start - SPIGOT-8162: allow hidden subtrees
+                    CommandNode<S> redirectTarget = converted.get(builder.getRedirect());
+                    if (redirectTarget == null) {
+                        redirectTarget = builder.getRedirect();
+                        silkard$fillUsableCommands(redirectTarget, null, commandFilter, converted);
+                    }
+                    builder.redirect(redirectTarget);
+                    // CraftBukkit end
                 }
 
                 CommandNode<S> node = builder.build();
                 converted.put(child, node);
-                target.addChild(node);
+                if (target != null) target.addChild(node); // CraftBukkit
                 if (!child.getChildren().isEmpty()) {
                     silkard$fillUsableCommands(child, node, commandFilter, converted);
                 }

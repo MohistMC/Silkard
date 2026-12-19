@@ -1,5 +1,5 @@
 <div align="center">
-  <h1 align="center">Silkard 26.3</h1>
+  <h1 align="center">Silkard 26.4.1</h1>
   <h3 align="center">Minecraft Fabric Hybrid server implementing the Spigot API</h3>
 
   <p align="center">
@@ -7,7 +7,7 @@
       <img alt="GitHub Stars" src="https://img.shields.io/github/stars/MohistMC/Silkard?logo=github&color=181717">
     </a>
     <a href="https://fabricmc.net//">
-      <img alt="Fabric" src="https://img.shields.io/badge/Fabric-26.3-FF8B00">
+      <img alt="Fabric" src="https://img.shields.io/badge/Fabric-26.4.1-FF8B00">
     </a>
     <a href="https://www.azul.com/downloads/?version=java-25-lts#zulu">
       <img alt="JDK" src="https://img.shields.io/badge/JDK-25.0.1-007396?logo=java&logoColor=white">
@@ -28,9 +28,9 @@
 - Optimized performance and stability for modded environments
 
 ✅ **Core Integration**
-- [x] Bukkit API ([29025a7e](https://hub.spigotmc.org/stash/projects/SPIGOT/repos/bukkit/commits/29025a7e))
-- [x] CraftBukkit ([e89124d3e](https://hub.spigotmc.org/stash/projects/SPIGOT/repos/craftbukkit/commits/e89124d3e))
-- [x] Spigot ([bed90fca](https://hub.spigotmc.org/stash/projects/SPIGOT/repos/spigot/commits/bed90fca))
+- [x] Bukkit API ([c5e0cdf0](https://hub.spigotmc.org/stash/projects/SPIGOT/repos/bukkit/commits/c5e0cdf0))
+- [x] CraftBukkit ([61313dc6f](https://hub.spigotmc.org/stash/projects/SPIGOT/repos/craftbukkit/commits/61313dc6f))
+- [x] Spigot ([1e5f1164](https://hub.spigotmc.org/stash/projects/SPIGOT/repos/spigot/commits/1e5f1164))
 
 
 ## ⚙️ Technical Stack

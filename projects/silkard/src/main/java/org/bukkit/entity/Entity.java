@@ -111,6 +111,13 @@ public interface Entity extends Metadatable, CommandSender, Nameable, Persistent
     public boolean isInWater();
 
     /**
+     * Returns true if the entity is fully submerged in water.
+     *
+     * @return <code>true</code> if the entity's eyes are in water.
+     */
+    public boolean isUnderWater();
+
+    /**
      * Gets the current world this entity resides in
      *
      * @return World

@@ -39,6 +39,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.ticks.BlackholeTickAccess;
 import net.minecraft.world.ticks.LevelTickAccess;
+import org.bukkit.craftbukkit.CraftRegistry;
 
 public class DummyGeneratorAccess implements WorldGenLevel {
 
@@ -174,7 +175,7 @@ public class DummyGeneratorAccess implements WorldGenLevel {
 
     @Override
     public RegistryAccess registryAccess() {
-        throw new UnsupportedOperationException("Not supported yet.");
+        return CraftRegistry.getMinecraftRegistry();
     }
 
     @Override

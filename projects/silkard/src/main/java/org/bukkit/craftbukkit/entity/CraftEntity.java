@@ -168,6 +168,11 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
     }
 
     @Override
+    public boolean isUnderWater() {
+        return entity.isUnderWater();
+    }
+
+    @Override
     public World getWorld() {
         return entity.level().getWorld();
     }

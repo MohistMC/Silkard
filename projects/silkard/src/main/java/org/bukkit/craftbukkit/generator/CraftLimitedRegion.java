@@ -171,7 +171,7 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
     public void setBiome(int x, int y, int z, Holder<Biome> biomeBase) {
         Preconditions.checkArgument(isInRegion(x, y, z), "Coordinates %s, %s, %s are not in the region", x, y, z);
         ChunkAccess chunk = getHandle().getChunk(x >> 4, z >> 4, ChunkStatus.EMPTY);
-        chunk.setBiome(x >> 2, y >> 2, z >> 2, biomeBase);
+        chunk.setBiome(x, y, z, biomeBase);
     }
 
     @Override

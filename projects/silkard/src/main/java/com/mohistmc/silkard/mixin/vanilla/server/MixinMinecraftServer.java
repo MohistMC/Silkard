@@ -929,9 +929,7 @@ public abstract class MixinMinecraftServer extends net.minecraft.util.thread.Ree
         this.updateEffectiveRespawnData();
 
         // CraftBukkit start - Run tasks that are waiting on processing
-        while (!processQueue.isEmpty()) {
-            processQueue.remove().run();
-        }
+        this.silkard$processQueuedTasks();
         // CraftBukkit end
 
         for (ServerLevel level : this.getAllLevels()) {
@@ -1054,9 +1052,19 @@ public abstract class MixinMinecraftServer extends net.minecraft.util.thread.Ree
             return;
         }
         this.server.getScheduler().mainThreadHeartbeat(); // CraftBukkit
-        Runnable task;
-        while ((task = this.processQueue.poll()) != null) {
-            task.run();
+        this.silkard$processQueuedTasks(); // CraftBukkit - Run tasks that are waiting on processing
+    }
+
+    // CraftBukkit - processQueue tasks must not take the server down
+    @Unique
+    protected void silkard$processQueuedTasks() {
+        while (!this.processQueue.isEmpty()) {
+            Runnable task = this.processQueue.remove();
+            try {
+                task.run();
+            } catch (Exception ex) {
+                silkard$LOGGER.warn("Failed to run queued task", ex);
+            }
         }
     }
 

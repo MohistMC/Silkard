@@ -41,5 +41,5 @@ jobs:
     - name: Upload a Build Artifact
       uses: actions/upload-artifact@v7
       with:
-        name: silkard-26.4-server
+        name: silkard-26.4.1-server
         path: build/libs/*-server.jar

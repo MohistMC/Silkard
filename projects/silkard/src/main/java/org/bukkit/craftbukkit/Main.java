@@ -49,8 +49,8 @@ public class Main {
             }
 
             float javaVersion = Float.parseFloat(System.getProperty("java.class.version"));
-            if (javaVersion > 70.0) {
-                System.err.println("Unsupported Java detected (" + javaVersion + "). Only up to Java 26 is supported.");
+            if (javaVersion > 71.0) {
+                System.err.println("Unsupported Java detected (" + javaVersion + "). Only up to Java 27 is supported.");
                 return;
             }
 

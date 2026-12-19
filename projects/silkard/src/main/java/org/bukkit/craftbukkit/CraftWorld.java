@@ -840,7 +840,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             net.minecraft.world.level.chunk.LevelChunk levelchunk = this.world.getChunkAt(pos);
 
             if (levelchunk != null) {
-                levelchunk.setBiome(x >> 2, y >> 2, z >> 2, bb);
+                levelchunk.setBiome(x, y, z, bb);
 
                 levelchunk.markUnsaved(); // SPIGOT-2890
             }
@@ -855,7 +855,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     @Override
     public double getTemperature(int x, int y, int z) {
         BlockPos pos = new BlockPos(x, y, z);
-        return this.world.getBiome(x >> 2, y >> 2, z >> 2).value().getTemperature(pos, this.world.getSeaLevel());
+        return this.world.getBiome(x, y, z).value().getTemperature(pos, this.world.getSeaLevel());
     }
 
     @Override
@@ -865,7 +865,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public double getHumidity(int x, int y, int z) {
-        return this.world.getBiome(x >> 2, y >> 2, z >> 2).value().climateSettings.downfall();
+        return this.world.getBiome(x, y, z).value().climateSettings.downfall();
     }
 
     @Override
